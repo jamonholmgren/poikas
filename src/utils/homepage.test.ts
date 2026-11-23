@@ -32,8 +32,8 @@ describe("Homepage refresh", () => {
 
   test("calculates current matchup records from completed games only", () => {
     const rec = season("Rec"), cc = season("CC")
-    expect(opponentRecord(rec, rec.games!.find(g => g.result === "pending")!)).toBe("We are 1-0-1 against the Caps N Taps this season.")
-    expect(opponentRecord(cc, cc.games!.find(g => g.result === "pending")!)).toBe("We are 0-1-1 against the Bandits this season.")
+    expect(opponentRecord(rec, rec.games!.find(g => g.result === "pending")!)).toBe("We are 3-0-0 against the Pinecones this season.")
+    expect(opponentRecord(cc, cc.games!.find(g => g.result === "pending")!)).toBe("We are 1-1-0 against the Jugs this season.")
     const next = { vs: "Bandits", date: new Date("2026-11-22") }
     expect(opponentRecord({ ...cc, games: [{ ...next, result: "pending" }, { ...next, result: "cancelled" }] }, next)).toBe("This is our first game against the Bandits this season.")
     expect(opponentRecord({ ...cc, games: [{ ...next, result: "won", date: new Date("2026-12-01") }] }, next)).toContain("first game")
@@ -43,12 +43,12 @@ describe("Homepage refresh", () => {
     const rec = pointsLeaderboard(data, season("Rec"))
     expect(rec.fallback).toBe(false)
     expect(rec.rows.map(r => [r.player.name, r.points, r.rank])).toEqual([
-      ["Zacharias Snellman", 19, 1], ["Asa Storm", 12, 2], ["Myron Kinnunen", 12, 2],
-      ["Levi Estola", 11, 4], ["Daniel Kulla", 10, 5],
+      ["Zacharias Snellman", 20, 1], ["Asa Storm", 14, 2], ["Myron Kinnunen", 14, 2],
+      ["Levi Estola", 11, 4], ["Shane Matson", 11, 4],
     ])
     const cc = pointsLeaderboard(data, season("CC"))
     expect(cc.rows.map(r => [r.player.name, r.points])).toEqual([
-      ["Russ Tapio", 12], ["Caleb Aring", 10], ["Kevin Sarkela", 8], ["Jared Matson", 7], ["Sam Balto", 7],
+      ["Russ Tapio", 12], ["Kevin Sarkela", 10], ["Caleb Aring", 10], ["Treven Erickson", 8], ["Jared Matson", 7],
     ])
     expect(new Set(rec.rows.map(r => r.player.name)).size).toBe(rec.rows.length)
   })

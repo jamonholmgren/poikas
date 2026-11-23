@@ -55,7 +55,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("Jayden Matson")
   })
 
-  test("renders Fall 2026 Rec reports through November 14 and the arena-confirmed September 19 win", async () => {
+  test("renders Fall 2026 Rec reports through November 21 and the arena-confirmed September 19 win", async () => {
     const season = data.seasons.find((s) => s.year === 2026 && s.seasonName === "Fall" && s.leagueName === "Rec")!
     expect(season).toBeDefined()
     const slug = season.url.split("/").slice(2).join("/")
@@ -75,10 +75,10 @@ describe("LeaguePage", () => {
     expect(page).toContain("36-9")
     expect(page).toContain("estimated closer to 42-14")
     expect(page).toContain("Only our fourth loss to Caps N Taps all time.")
-    expect(page).toContain('<span class="stat-number">91.7%</span>')
+    expect(page).toContain('<span class="stat-number">92.3%</span>')
     expect(page).toContain("Upcoming")
     expect(page).toContain("9/12/2026")
-    expect(season.wins).toBe(11)
+    expect(season.wins).toBe(12)
     expect(season.losses).toBe(0)
     expect(season.ties).toBe(1)
     const september19 = season.games!.find((g) => g.date?.toISOString().startsWith("2026-09-19"))!
@@ -123,6 +123,22 @@ describe("LeaguePage", () => {
     })
     expect(page).toContain("won 2-0")
     expect(page).toContain("33-17")
+    const november21Games = season.games!.filter(g => g.date?.toISOString().startsWith("2026-11-21"))
+    expect(november21Games).toHaveLength(1)
+    expect(november21Games[0]).toMatchObject({
+      vs: "Caps N Taps", us: 4, them: 2, result: "won", shotsUs: 46, shotsThem: 11,
+      goalie: "Jamon Holmgren", sisu: "Shane Matson",
+      notable: "10:55 PM — Matix got his first goal! Tough right down to the end.",
+      stats: {
+        "Matix Sarkela": { goals: 1 }, "Mike Kulla": { goals: 1 }, "Shane Matson": { goals: 1, penalties: 1 },
+        "Asa Storm": { goals: 1, assists: 1 }, "Myron Kinnunen": { assists: 2 },
+        "Zacharias Snellman": { assists: 1 }, "Joel Mattila": { assists: 1 },
+      },
+    })
+    expect(page).toContain("won 4-2")
+    expect(page).toContain("46-11")
+    expect(page).toContain("10:55 PM")
+    expect(page).toContain("Matix got his first goal!")
   })
 
   test("renders the Summer 2026 Rec exhibition series", async () => {
@@ -137,7 +153,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("<td>lost 3-6</td>")
   })
 
-  test("renders the Fall 2026 CC reports through November 15, including the forfeit", async () => {
+  test("renders the Fall 2026 CC reports through November 22, including the forfeit", async () => {
     const season = data.seasons.find((s) => s.year === 2026 && s.seasonName === "Fall" && s.leagueName === "CC")!
     expect(season).toBeDefined()
     const slug = season.url.split("/").slice(2).join("/")
@@ -161,7 +177,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("Upcoming")
     expect(page).toContain("9/13/2026")
     expect(season.wins).toBe(4)
-    expect(season.losses).toBe(6)
+    expect(season.losses).toBe(7)
     expect(season.ties).toBe(2)
     const november8 = season.games!.find((g) => g.date?.toISOString().startsWith("2026-11-08"))!
     expect(november8).toMatchObject({
@@ -195,6 +211,17 @@ describe("LeaguePage", () => {
     expect(season.roster).not.toContain("Asa Storm")
     expect(page).toContain("lost 5-7")
     expect(page).toContain("19-30")
+    const november22Games = season.games!.filter(g => g.date?.toISOString().startsWith("2026-11-22"))
+    expect(november22Games).toHaveLength(1)
+    expect(november22Games[0]).toMatchObject({
+      vs: "Bandits", us: 2, them: 3, result: "lost", shotsUs: 48, shotsThem: 20, goalie: "Jamon Holmgren",
+      stats: {
+        "Treven Erickson": { goals: 1, assists: 1 }, "Kevin Sarkela": { goals: 1, assists: 1 },
+        "Jamon Holmgren": { assists: 1 }, "Russ Tapio": { penalties: 1 }, "Caleb Aring": { penalties: 1 },
+      },
+    })
+    expect(november22Games[0].sisu).toBeUndefined()
+    expect(page).toContain("48-20")
   })
 
   test("preserves missing CC stats and defaults goalies for played games", () => {
@@ -257,31 +284,31 @@ describe("HomePage", () => {
     expect(page).toContain("Fall/Winter 2026</h1>")
     expect(page).toContain("poikas-rec-and-cc-2025-fall-double-championship.jpg")
     expect(page).toContain("Rec and CC teams celebrating their Fall 2025 championships")
-    expect(page).toContain("Fall 2026 Rec team</a> is 11-0-1")
-    expect(page).toContain("Fall 2026 CC team</a> is 4-6-2")
-    expect(page).toContain("November 14 — won 2-0 vs Liquid Gold")
-    expect(page).toContain("November 15 — lost 5-7 vs Local Legends")
+    expect(page).toContain("Fall 2026 Rec team</a> is 12-0-1")
+    expect(page).toContain("Fall 2026 CC team</a> is 4-7-2")
+    expect(page).toContain("November 21 — won 4-2 vs Caps N Taps")
+    expect(page).toContain("November 22 — lost 2-3 vs Bandits")
     expect(page).not.toContain("Championship Bound")
     expect(page).not.toContain("Spring Rec is headed")
     expect(page).not.toContain("Updated June 3, 2026")
     expect(page).not.toContain("Rec: #1 Seed")
   })
 
-  test("shows the November 15 CC loss as the latest result", async () => {
+  test("shows the November 22 CC loss as the latest result", async () => {
     const page = await html(HomePage(data))
 
-    expect(page).toContain("Tied it 5-5 in the third, then conceded two breakaway goals.")
-    expect(page).toContain("4-6-2")
+    expect(page).toContain("November 22 — lost 2-3 vs Bandits")
+    expect(page).toContain("4-7-2")
   })
 
   test("shows the latest Fall Rec result and updated win rate", async () => {
     const page = await html(HomePage(data))
 
     expect(page).toContain("2026 Fall Rec")
-    expect(page).toContain('<span class="mini-stat-number">91.7%</span>')
-    expect(page).toContain("11-0-1")
-    expect(page).toContain("Nov 14, won 2-0")
-    expect(page).toContain("Sisu Cup: Matix Sarkela")
+    expect(page).toContain('<span class="mini-stat-number">92.3%</span>')
+    expect(page).toContain("12-0-1")
+    expect(page).toContain("Nov 21, won 4-2")
+    expect(page).toContain("Sisu Cup: Shane Matson")
   })
 
   test("skips pending games from before today", () => {
@@ -318,10 +345,10 @@ describe("PlayerPage", () => {
     const jamon = data.players.find((p) => p.name === "Jamon Holmgren")!
     const fall2026 = jamon.seasons.CC.find((s) => s.year === 2026 && s.seasonName === "Fall")!
 
-    expect(fall2026.stats.goalieGamesPlayed).toBe(11)
-    expect(fall2026.stats.goalieRecord).toBe("4-5-2")
-    expect(fall2026.stats.shotsAgainst).toBe(320)
-    expect(fall2026.stats.goalsAgainst).toBe(42)
+    expect(fall2026.stats.goalieGamesPlayed).toBe(12)
+    expect(fall2026.stats.goalieRecord).toBe("4-6-2")
+    expect(fall2026.stats.shotsAgainst).toBe(340)
+    expect(fall2026.stats.goalsAgainst).toBe(45)
   })
 
   test("preserves alternate goalies, documented absences, and unplayed games", () => {
@@ -330,7 +357,7 @@ describe("PlayerPage", () => {
     expect(game(season(2026, "Spring", "Rec"), "2026-02-14").goalie).toBe("Jamie Dugger")
     expect(game(season(2024, "Spring", "Rec"), "2024-04-13").goalie).toBeFalsy()
     expect(game(season(2026, "Spring", "CC"), "2026-02-08").goalie).toBe("Kyle Malstrom")
-    expect(game(season(2026, "Fall", "CC"), "2026-11-22").goalie).toBeUndefined()
+    expect(game(season(2026, "Fall", "CC"), "2026-12-06").goalie).toBeUndefined()
   })
 
   test("does not count missing scores as shutouts or zero-goal games", () => {
@@ -381,11 +408,11 @@ describe("PlayerPage", () => {
     const jamon = data.players.find((p) => p.name === "Jamon Holmgren")!
     const fall2026 = jamon.seasons.Rec.find((s) => s.year === 2026 && s.seasonName === "Fall")!
 
-    expect(fall2026.season.wins).toBe(11)
-    expect(fall2026.stats.goalieGamesPlayed).toBe(11)
-    expect(fall2026.stats.goalieRecord).toBe("10-0-1")
-    expect(fall2026.stats.shotsAgainst).toBe(142)
-    expect(fall2026.stats.goalsAgainst).toBe(11)
+    expect(fall2026.season.wins).toBe(12)
+    expect(fall2026.stats.goalieGamesPlayed).toBe(12)
+    expect(fall2026.stats.goalieRecord).toBe("11-0-1")
+    expect(fall2026.stats.shotsAgainst).toBe(153)
+    expect(fall2026.stats.goalsAgainst).toBe(13)
   })
 
   test("renders Rec, CC, and Career aggregate rows for goalie player pages", async () => {
@@ -393,8 +420,8 @@ describe("PlayerPage", () => {
     const page = await html(PlayerPage(data, jamon.slug))
     const careerTable = page.slice(page.indexOf("<h3>Career League Seasons</h3>"))
 
-    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>90\.2%<\/td>[\s\S]*?<td>17\.4<\/td>/)
-    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>84\.1%<\/td>[\s\S]*?<td>29\.3<\/td>/)
+    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>90\.1%<\/td>[\s\S]*?<td>17\.4<\/td>/)
+    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>84\.1%<\/td>[\s\S]*?<td>29\.2<\/td>/)
     expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>87\.3%<\/td>[\s\S]*?<td>21\.5<\/td>/)
   })
 
@@ -411,9 +438,9 @@ describe("PlayerPage", () => {
     const page = await html(PlayerPage(data, joel.slug))
     const careerTable = page.slice(page.indexOf("<h3>Career League Seasons</h3>"))
 
-    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>58<\/td>[\s\S]*?<td>60<\/td>[\s\S]*?<td>118<\/td>/)
+    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>58<\/td>[\s\S]*?<td>61<\/td>[\s\S]*?<td>119<\/td>/)
     expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>13<\/td>[\s\S]*?<td>13<\/td>[\s\S]*?<td>26<\/td>/)
-    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>71<\/td>[\s\S]*?<td>73<\/td>[\s\S]*?<td>144<\/td>/)
+    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>71<\/td>[\s\S]*?<td>74<\/td>[\s\S]*?<td>145<\/td>/)
   })
 
   test("uses arena goalie stats when game shot counts are missing", () => {

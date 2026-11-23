@@ -41,7 +41,7 @@ async function player(id = "jamon-holmgren") {
   expect(r.status).toBe(200)
   return r.headers.get("set-cookie")!.split(";")[0]
 }
-const future = () => fixtures(data, app.store.state()).find((g) => g.league === "Rec" && g.date === "2026-11-21")!
+const future = () => fixtures(data, app.store.state()).find((g) => g.season === "2026-fall-rec" && g.result === "pending")!
 const past = () => fixtures(data, app.store.state()).find((g) => g.league === "Rec" && g.date === "2026-11-14")!
 
 test("unauthenticated routes never expose attendance notes, lines, credentials or backups", async () => {
@@ -144,7 +144,7 @@ test("rescheduling preserves check-ins, lines and original game links", async ()
   try {
     let moved = false
     globalThis.fetch = (async () => new Response(html(moved ? "11/22/2026" : "11/21/2026", moved ? "9:00 PM" : "10:30 PM"))) as typeof fetch
-    const key = future().key
+    const key = fixtures(data, app.store.state()).find(g => g.league === "Rec" && g.date === "2026-11-21")!.key
     // Test with only the current Rec source; parser results for CC are irrelevant here.
     const subset = { ...data, seasons: data.seasons.filter((s) => s.leagueName === "Rec") } as typeof data
     const { ScheduleSync } = await import("./schedule")
