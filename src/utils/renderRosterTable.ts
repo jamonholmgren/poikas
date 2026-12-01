@@ -1,3 +1,4 @@
+import { escapeHtml } from "./strings"
 import type { Player, Season } from "../types"
 
 type Column<T = Player> = {
@@ -48,6 +49,11 @@ function getColumnValue<T>(item: T, column: Column<T>, season?: Season): string 
   return column.fb || "-"
 }
 
+function renderCell<T>(item: T, column: Column<T>, season?: Season) {
+  const value = getColumnValue(item, column, season)
+  return ["imageHTML", "profileLink", "seasonLink"].includes(column.val || "") ? value : escapeHtml(String(value))
+}
+
 export function renderRosterTable<T = Player>(options: RosterTableOptions<T>): string {
   const { columns, players, filter, className = "roster", id } = options
 
@@ -61,7 +67,7 @@ export function renderRosterTable<T = Player>(options: RosterTableOptions<T>): s
       ${columns
         .map(
           (col) => `
-        <th${col.width ? ` width="${col.width}"` : ""}${col.alt ? ` title="${col.alt}"` : ""}${col.xtra ? ' class="extra"' : ""}>${col.th}</th>
+        <th scope="col"${col.width ? ` width="${col.width}"` : ""}${col.alt ? ` title="${col.alt}"` : ""}${col.xtra ? ' class="extra"' : ""}>${col.th}</th>
       `
         )
         .join("")}
@@ -75,7 +81,7 @@ export function renderRosterTable<T = Player>(options: RosterTableOptions<T>): s
         ${columns
           .map(
             (col) => `
-          <td${col.xtra ? ' class="extra"' : ""}>${getColumnValue(item, col, options.season)}</td>
+          <td${col.xtra ? ' class="extra"' : ""}>${renderCell(item, col, options.season)}</td>
         `
           )
           .join("")}

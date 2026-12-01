@@ -11,7 +11,7 @@ export const token = () => randomBytes(32).toString("hex")
 export const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 export type ResponseEntry = { status: "in" | "out"; note: string; updatedAt: string }
 export type TeamGame = { attendance: Record<string, ResponseEntry>; guests: string[]; lines: Record<string, string>; revision: number }
-export type Fixture = { id: string; key: string; league: string; season: string; date: string; time: string; vs: string; cancelled: boolean; changedAt?: string }
+export type Fixture = { id: string; key: string; league: string; season: string; date: string; time: string; vs: string; cancelled: boolean; unconfirmed?: boolean; changedAt?: string }
 export type State = {
   version: 1
   updatedAt: string
@@ -63,6 +63,7 @@ export class JsonStore {
         return this.change(name, initial, fn)
       }
       const pid = Number(contents)
+      if (!Number.isSafeInteger(pid) || pid <= 0) throw new Error("Another save is in progress. Please try again.")
       try {
         process.kill(pid, 0)
       } catch (err: any) {
@@ -126,26 +127,38 @@ export class JsonStore {
 export const gameState = (state: State, key: string) => (state.games[key] ||= { attendance: {}, guests: [], lines: {}, revision: 0 })
 export function validBackup(b: any): boolean {
   if (b?.format !== "poikas-private-v1" || b.state?.version !== 1 || b.auth?.version !== 1) return false
+  // Reject unsafe keys throughout the imported JSON before assigning data to live state.
+  const unsafe = new Set(["__proto__", "constructor", "prototype"])
+  const pending = [b]
+  while (pending.length) {
+    const value = pending.pop()
+    if (!value || typeof value !== "object") continue
+    for (const [key, item] of Object.entries(value)) {
+      if (unsafe.has(key)) return false
+      pending.push(item)
+    }
+  }
   const record = (v: any) => v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).every((k) => /^[a-zA-Z0-9_-]{1,160}$/.test(k))
-  if (![b.state.games, b.state.extraPlayers, b.auth.pins, b.auth.sessions, b.auth.resets, b.auth.attempts].every(record) || !Array.isArray(b.state.schedule) || !b.state.sync)
+  if (![b.state.games, b.state.extraPlayers, b.auth.pins, b.auth.sessions, b.auth.resets, b.auth.attempts, b.state.sync].every(record) || !Array.isArray(b.state.schedule))
     return false
+  if (Object.entries(b.state.sync).some(([key, value]) => !["lastAttempt", "lastSuccess", "error", "day"].includes(key) || typeof value !== "string")) return false
   if (b.auth.adminHash && typeof b.auth.adminHash !== "string") return false
   if (b.auth.teamCodeHash && (typeof b.auth.teamCodeHash !== "string" || !b.auth.teamCodeHash.startsWith("$"))) return false
   for (const g of Object.values(b.state.games) as any[]) {
-    if (!record(g.attendance) || !record(g.lines) || !Array.isArray(g.guests) || !Number.isInteger(g.revision)) return false
-    if (!Object.values(g.attendance).every((a: any) => ["in", "out"].includes(a.status) && typeof a.note === "string" && a.note.length <= 300 && typeof a.updatedAt === "string"))
+    if (!record(g) || !record(g.attendance) || !record(g.lines) || !Array.isArray(g.guests) || !Number.isInteger(g.revision)) return false
+    if (!Object.values(g.attendance).every((a: any) => a && ["in", "out"].includes(a.status) && typeof a.note === "string" && a.note.length <= 300 && typeof a.updatedAt === "string"))
       return false
     if (![...g.guests, ...Object.values(g.lines)].every((v) => typeof v === "string" && /^[a-z0-9-]{1,100}$/.test(v))) return false
   }
   for (const p of Object.values(b.state.extraPlayers) as any[])
-    if (typeof p.name !== "string" || p.name.length > 80 || !Array.isArray(p.teams) || !p.teams.every((t: string) => /^\d{4}-(spring|summer|fall)-(rec|cc)$/.test(t))) return false
+    if (!p || typeof p.name !== "string" || p.name.length > 80 || !Array.isArray(p.teams) || !p.teams.every((t: string) => /^\d{4}-(spring|summer|fall)-(rec|cc)$/.test(t))) return false
   if (!Object.values(b.auth.pins).every((v) => typeof v === "string" && v.startsWith("$"))) return false
-  if (!Object.values(b.auth.sessions).every((v: any) => (v.expires === null || Number.isFinite(v.expires)) && (v.admin === true || typeof v.player === "string"))) return false
-  if (!Object.values(b.auth.resets).every((v: any) => Number.isFinite(v.expires) && typeof v.player === "string")) return false
-  if (!Object.values(b.auth.attempts).every((v: any) => Number.isFinite(v.until) && Number.isInteger(v.count))) return false
+  if (!Object.values(b.auth.sessions).every((v: any) => v && (v.expires === null || Number.isFinite(v.expires)) && (v.admin === true || typeof v.player === "string"))) return false
+  if (!Object.values(b.auth.resets).every((v: any) => v && Number.isFinite(v.expires) && typeof v.player === "string")) return false
+  if (!Object.values(b.auth.attempts).every((v: any) => v && Number.isFinite(v.until) && Number.isInteger(v.count))) return false
   return b.state.schedule.every(
     (f: any) =>
-      typeof f.id === "string" &&
+      f && typeof f.id === "string" &&
       /^\d+$/.test(f.id) &&
       typeof f.key === "string" &&
       /^[a-z0-9-]+$/.test(f.key) &&
@@ -154,6 +167,7 @@ export function validBackup(b: any): boolean {
       /^\d{4}-\d{2}-\d{2}$/.test(f.date) &&
       typeof f.vs === "string" &&
       typeof f.time === "string" &&
-      typeof f.cancelled === "boolean",
+      typeof f.cancelled === "boolean" &&
+      (f.unconfirmed === undefined || typeof f.unconfirmed === "boolean"),
   )
 }

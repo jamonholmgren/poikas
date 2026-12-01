@@ -100,6 +100,19 @@ test("admin can add a one-game fill-in without adding them to both rosters", asy
   expect(attendance(data, app.store.state(), past()).some((p) => p.id === id)).toBe(false)
   expect((await req("attendance", { game: future().key, player: id, status: "in", note: "" }, a)).status).toBe(200)
 })
+test("one-game guest names are private and scheduled guests can sign in", async () => {
+  const game = "mvia-123456"
+  app.store.change("state", blankState, (s) => {
+    s.schedule.push({ id: "123456", key: game, league: "Rec", season: "2026-fall-rec", date: "2099-12-01", time: "9:00 PM", vs: "Test opponent", cancelled: false })
+  })
+  const a = await admin()
+  expect((await req("add-player", { game, name: "Test Mystery Guest" }, a)).status).toBe(200)
+  expect(await (await req("state")).text()).not.toContain("Test Mystery Guest")
+  for (const guestName of ["Test Mystery Guest", "Missing Guest"]) {
+    expect((await req("login", { player: "guest", guestName, code: "wrong-code" })).status).toBe(401)
+  }
+  expect((await req("login", { player: "guest", guestName: "Test Mystery Guest", code })).status).toBe(200)
+})
 test("adding an existing canonical player to another roster never duplicates identity", async () => {
   const a = await admin()
   await req("add-player", { league: "CC", name: "Peter Tapio" }, a)
@@ -116,7 +129,7 @@ test("lines require admin, available players, unique positions, and detect concu
   expect((await req("lines", body, a)).status).toBe(409)
   expect((await req("lines", { ...body, revision: 1, lines: { G: "jamon-holmgren", "F1-C": "jamon-holmgren" } }, a)).status).toBe(400)
 })
-test("private backups restore state, invalidate sessions, and reject malformed backups", async () => {
+test("private backups restore state, keep live credentials, and reject malformed backups", async () => {
   const a = await admin()
   const backup = await (await req("backup", undefined, a)).json()
   expect(validBackup(backup)).toBe(true)
@@ -125,9 +138,13 @@ test("private backups restore state, invalidate sessions, and reject malformed b
   app.store.change("state", blankState, (s) => {
     s.extraPlayers.test = { name: "Test User", teams: ["2026-fall-rec"] }
   })
-  expect((await req("restore", { backup }, a)).status).toBe(200)
+  const unsafe = JSON.parse(JSON.stringify(backup).replace('"extraPlayers":{}', '"extraPlayers":{"__proto__":{"name":"Invalid","teams":[]}}'))
+  expect((await req("restore", { backup: unsafe }, a)).status).toBe(400)
+  expect(app.store.state().extraPlayers.test.name).toBe("Test User")
+  expect((await req("restore", { backup: { ...backup, auth: blankAuth() } }, a)).status).toBe(200)
   expect(app.store.state().extraPlayers.test).toBeUndefined()
-  expect((await (await req("state", undefined, a)).json()).me).toBeNull()
+  expect(app.store.auth().teamCodeHash).toBe(codeHash)
+  expect((await (await req("state", undefined, a)).json()).me.admin).toBe(true)
 })
 test("live writes stay disabled until persistent hosting is configured", async () => {
   app = new TeamApp(data, { dir, enabled: false, origin })
@@ -166,26 +183,51 @@ test("rescheduling preserves check-ins, lines and original game links", async ()
     globalThis.fetch = original
   }
 })
+test("a partial rink refresh preserves the other schedule and flags a removed future fixture", async () => {
+  const original = globalThis.fetch
+  const { ScheduleSync } = await import("./schedule")
+  const syncedDate = "2099-12-05"
+  const schedule = html("12/1/2099").replace("12/5/2026", "12/5/2099")
+  let removed = false
+  try {
+    globalThis.fetch = (async (url) => {
+      if (String(url).includes("3235401")) return new Response(null, { status: 503 })
+      return new Response(removed ? schedule.replace("99902", "99903").replace("Pinecones", "Liquid Gold") : schedule)
+    }) as typeof fetch
+    const sync = new ScheduleSync(app.store, data)
+    await sync.run()
+    const first = app.store.state().schedule.find(f => f.id === "99902")!
+    expect(first.date).toBe(syncedDate)
+    expect(app.store.state().sync.error).toContain("CC")
+    removed = true
+    await sync.run()
+    const state = app.store.state()
+    expect(state.schedule.find(f => f.id === "99902")).toMatchObject({ key: first.key, unconfirmed: true })
+    expect(state.schedule.some(f => f.id === "99903")).toBe(true)
+  } finally {
+    globalThis.fetch = original
+  }
+})
 test("daily JSON backup remains valid and private on disk", () => {
   app.store.dailyBackup()
   const b = JSON.parse(readFileSync(join(dir, "backups", new Date().toISOString().slice(0, 10) + ".json"), "utf8"))
   expect(validBackup(b)).toBe(true)
 })
 
-test("player and admin sessions have no expiry and renew their browser cookies", async () => {
-  for (const cookie of [await player(), await admin()]) {
-    const response = await req("state", undefined, cookie)
-    expect(response.headers.get("set-cookie")).toContain("Max-Age=34560000")
-    const key = digest(cookie.split("=")[1])
-    expect(app.store.auth().sessions[key].expires).toBeNull()
-    const restarted = new TeamApp(data, { dir, enabled: true, origin })
-    const realNow = Date.now
-    try {
-      Date.now = () => realNow() + 10 * 365 * 86400000
-      expect(restarted.session(new Request(origin + "/team", { headers: { cookie } }))).toBeTruthy()
-    } finally {
-      Date.now = realNow
-    }
+test("player sessions persist and renew, while admin sessions expire after 12 hours", async () => {
+  const playerCookie = await player()
+  const adminCookie = await admin()
+  expect((await req("state", undefined, playerCookie)).headers.get("set-cookie")).toContain("Max-Age=34560000")
+  expect((await req("state", undefined, adminCookie)).headers.get("set-cookie")).toBeNull()
+  expect(app.store.auth().sessions[digest(playerCookie.split("=")[1])].expires).toBeNull()
+  const restarted = new TeamApp(data, { dir, enabled: true, origin })
+  const realNow = Date.now
+  try {
+    Date.now = () => realNow() + 13 * 3600000
+    expect(restarted.session(new Request(origin + "/team", { headers: { cookie: adminCookie } }))).toBeUndefined()
+    expect(restarted.session(new Request(origin + "/team", { headers: { cookie: playerCookie } }))).toBeTruthy()
+  } finally {
+    Date.now = realNow
   }
 })
 
@@ -203,7 +245,10 @@ test("one hashed team code signs in any selected roster player without individua
 })
 
 test("wrong shared codes are rejected and attempts remain limited after restart", async () => {
-  for (let i = 0; i < 6; i++) expect((await req("login", { player: "jamon-holmgren", code: "wrong-code" })).status).toBe(401)
+  for (let i = 0; i < 12; i++) {
+    const player = i % 2 ? "jamon-holmgren" : "peter-tapio"
+    expect((await req("login", { player, code: "wrong-code" })).status).toBe(401)
+  }
   app = new TeamApp(data, { dir, enabled: true, origin })
   expect((await req("login", { player: "jamon-holmgren", code })).status).toBe(429)
 })

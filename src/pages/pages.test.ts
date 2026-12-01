@@ -1,5 +1,6 @@
 import { expect, test, describe } from "bun:test"
-import { getData } from "../data/load"
+import { defaultStats, getData, populateGoalieStatsAggregates } from "../data/load"
+import { gameDate, pacificDay } from "../utils/dates"
 import { LeaguePage } from "./LeaguePage"
 import { PlayerPage } from "./PlayerPage"
 import { AllPlayersPage } from "./AllPlayersPage"
@@ -29,12 +30,10 @@ describe("LeaguePage", () => {
     }
   })
 
-  test("preserves past-season calendar links", async () => {
+  test("points old seasons to the current team schedule", async () => {
     const page = await html(LeaguePage(data, "2026/spring/rec"))
-    const section = page.match(/<ul class="schedule-links">([\s\S]*?)<\/ul>/)![1]
-    expect(section).toContain("webcal://ics.benchapp.com/")
-    expect(section).toContain("https://ics.benchapp.com/")
-    expect(section).not.toContain("TeamCalendar")
+    expect(page).toContain('<a href="/seasons/2026/fall/rec">View the current Rec schedule</a>')
+    expect(page).not.toContain("ics.benchapp.com")
   })
 
   test("renders the Spring 2026 Rec season", async () => {
@@ -64,7 +63,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("2026 Fall Rec")
     expect(page).toContain("won 5-0")
     expect(page).toContain("Caps N Taps")
-    expect(page).toContain("Brenna Matson's first game as a Poika.")
+    expect(page).toContain("Brenna Matson&#39;s first game as a Poika.")
     expect(page).toContain("won 3-2")
     expect(page).toContain("won 7-0")
     expect(page).toContain("won 7-2")
@@ -169,9 +168,9 @@ describe("LeaguePage", () => {
     expect(page).toContain("25-48")
     expect(page).toContain("won 4-1")
     expect(page).toContain("24-19")
-    expect(page).toContain("Treven's first game back, with three points.")
+    expect(page).toContain("Treven&#39;s first game back, with three points.")
     expect(page).toContain("Caleb scored a hat trick in his first game in six months.")
-    expect(page).toContain("Ward's truck")
+    expect(page).toContain("Ward&#39;s truck")
     expect(page).toContain("Gutsy win over a very good team!")
     expect(page).toContain("Brian")
     expect(page).toContain("Upcoming")
@@ -421,8 +420,8 @@ describe("PlayerPage", () => {
     const careerTable = page.slice(page.indexOf("<h3>Career League Seasons</h3>"))
 
     expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>90\.1%<\/td>[\s\S]*?<td>17\.4<\/td>/)
-    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>84\.1%<\/td>[\s\S]*?<td>29\.2<\/td>/)
-    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>87\.3%<\/td>[\s\S]*?<td>21\.5<\/td>/)
+    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>84\.0%<\/td>[\s\S]*?<td>28\.9<\/td>/)
+    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>87\.2%<\/td>[\s\S]*?<td>21\.4<\/td>/)
   })
 
   test("keeps skater career stats for non-goalie player pages", async () => {
@@ -438,9 +437,9 @@ describe("PlayerPage", () => {
     const page = await html(PlayerPage(data, joel.slug))
     const careerTable = page.slice(page.indexOf("<h3>Career League Seasons</h3>"))
 
-    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>58<\/td>[\s\S]*?<td>61<\/td>[\s\S]*?<td>119<\/td>/)
+    expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>58<\/td>[\s\S]*?<td>58<\/td>[\s\S]*?<td>116<\/td>/)
     expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>13<\/td>[\s\S]*?<td>13<\/td>[\s\S]*?<td>26<\/td>/)
-    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>71<\/td>[\s\S]*?<td>74<\/td>[\s\S]*?<td>145<\/td>/)
+    expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>71<\/td>[\s\S]*?<td>71<\/td>[\s\S]*?<td>142<\/td>/)
   })
 
   test("uses arena goalie stats when game shot counts are missing", () => {
@@ -516,4 +515,19 @@ describe("AllPlayersPage", () => {
     // Total player count rendered in stats card
     expect(page).toMatch(/<span class="stat-number">\d+<\/span>/)
   })
+})
+
+test("date-only games retain their date and upcoming games use the rink day", () => {
+  expect(gameDate(new Date("2026-11-21"))).toBe("11/21/2026")
+  expect(pacificDay(new Date("2026-11-22T06:55:00Z"))).toBe("2026-11-21")
+})
+
+test("goalie stats distinguish saving every recorded shot from missing shot data", () => {
+  const stats = defaultStats()
+  populateGoalieStatsAggregates(stats)
+  expect(stats.savePercentageFormatted).toBe("-")
+  Object.assign(stats, { goalsAgainst: 1, goalsAgainstEmptyNetters: 1, shotsAgainst: 17, goalieGamesWithShots: 1, goalieGamesWithScore: 2 })
+  populateGoalieStatsAggregates(stats)
+  expect(stats.savePercentageFormatted).toBe("100.0%")
+  expect(stats.saves).toBe(17)
 })

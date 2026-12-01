@@ -26,7 +26,7 @@ export function AllPlayersPage(data: PoikasData) {
                 <span class="stat-label">Total Players</span>
               </div>
               <div class="stat-item">
-                <span class="stat-number">${data.players.filter((p) => p.activeSeasons?.Rec || p.activeSeasons?.C).length}</span>
+                <span class="stat-number">${data.players.filter((p) => p.active).length}</span>
                 <span class="stat-label">Active Players</span>
               </div>
             </div>
@@ -54,7 +54,7 @@ export function AllPlayersPage(data: PoikasData) {
             { th: "Rec", val: "seasons.Rec.length", alt: "Total rec seasons played", xtra: true },
             { th: "CC", val: "seasons.CC.length", alt: "Total CC seasons played", xtra: true },
           ],
-          players: data.players.sort((a, b) => (a.name > b.name ? 1 : -1)),
+          players: data.players,
         })}
       </div>
     `,

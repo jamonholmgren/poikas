@@ -1,19 +1,18 @@
-export function notableAbbr(notable: string | undefined, abbrLength = 30): string {
+export function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!)
+}
+
+export function notableAbbr(notable: string | undefined, limit = 30): string {
   if (!notable) return "-"
-
-  // checks if length is < abbrLength and just returns it if so
-  if (notable.length < abbrLength) return notable
-
-  // if length is >= abbrLength, return the first abbrLength characters
-  // wrapped in <abbr> tags with a title attribute containing the full string
-  return `<abbr title="${notable}">${notable.slice(0, abbrLength)}…</abbr>`
+  if (notable.length <= limit) return escapeHtml(notable)
+  return `<details class="game-note"><summary>${escapeHtml(notable.slice(0, limit))}…<span class="sr-only"> Read full game note</span></summary><p>${escapeHtml(notable)}</p></details>`
 }
 
 export function shortenName(name: string | undefined): string {
   if (!name) return "-"
   const [first, last] = name.split(" ")
-  if (!last) return first
-  return `<abbr title="${name}">${first} ${last.slice(0, 1)}</abbr>`
+  if (!last) return escapeHtml(first)
+  return `<abbr title="${escapeHtml(name)}">${escapeHtml(first)} ${escapeHtml(last.slice(0, 1))}</abbr>`
 }
 
 export function fullPos(pos: string | undefined): string {

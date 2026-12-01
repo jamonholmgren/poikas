@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/strings"
 import type { PoikasImage } from "../types"
 import { routePage } from "../route"
 import { img } from "../image"
@@ -15,16 +16,16 @@ export function PhotosPage(images: PoikasImage[]) {
     `,
     main: `
       <article>
-        <h2>Photos</h2>
+        <h1>Photos</h1>
         <div id="photos" class="photos">
           ${images
             .map(
               (im) => `
               <div class="photo-item">
-                <a href="${img(im.path)}" target="_blank">
-                  <img src="${img(im.path)}" alt="${im.caption}" title="${im.caption}"
-                      onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';" />
-                  <abbr class="caption">${im.caption}</abbr>
+                <a href="${img(im.path)}" target="_blank" rel="noopener noreferrer">
+                  <img src="${img(im.path)}" alt="${escapeHtml(im.caption)}" title="${escapeHtml(im.caption)}"
+                      data-fallback="${img("000-placeholder.jpg")}" />
+                  <span class="caption">${escapeHtml(im.caption)}</span>
                 </a>
               </div>
             `

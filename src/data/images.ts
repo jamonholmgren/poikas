@@ -75,7 +75,7 @@ export const images: PoikasImage[] = [
   },
   {
     path: "paben/IMG_4972.jpg",
-    caption: "Asa Storm intensity",
+    caption: "Asa Storm on the ice",
     players: ["Asa Storm"],
     credit: "Jared Paben",
   },
@@ -87,13 +87,13 @@ export const images: PoikasImage[] = [
   },
   {
     path: "paben/IMG_5022.jpg",
-    caption: "Oren Matson cutting ice",
+    caption: "Oren Matson on the ice",
     players: ["Oren Matson"],
     credit: "Jared Paben",
   },
   {
     path: "paben/IMG_5024.jpg",
-    caption: "Oren Matson backhander",
+    caption: "Oren Matson shoots a backhand",
     players: ["Oren Matson"],
     credit: "Jared Paben",
   },
@@ -105,8 +105,8 @@ export const images: PoikasImage[] = [
   },
   {
     path: "paben/IMG_5050.jpg",
-    caption: "Asa Storm pushing the puck with Brad Wuori behind",
-    players: ["Brad Wuori"],
+    caption: "Asa Storm carries the puck with Brad Wuori trailing",
+    players: ["Asa Storm", "Brad Wuori"],
     credit: "Jared Paben",
   },
   {
@@ -223,22 +223,10 @@ export const images: PoikasImage[] = [
     players: ["Nels Tapio"],
     credit: "Jared Paben",
   },
-  {
-    path: "paben/IMG_5487.jpg",
-    caption: "Nels Tapio wrist shot at the net",
-    players: ["Nels Tapio"],
-    credit: "Jared Paben",
-  },
 
   {
     path: "paben/IMG_5645.jpg",
     caption: "Nels Tapio faceoff",
-    players: ["Nels Tapio"],
-    credit: "Jared Paben",
-  },
-  {
-    path: "paben/IMG_5487.jpg",
-    caption: "Nels Tapio wrist shot at the net",
     players: ["Nels Tapio"],
     credit: "Jared Paben",
   },
@@ -276,12 +264,6 @@ export const images: PoikasImage[] = [
     path: "paben/IMG_6005.jpg",
     caption: "Asa Storm pushing while opponent tumbles",
     players: ["Asa Storm"],
-    credit: "Jared Paben",
-  },
-  {
-    path: "paben/IMG_5924.jpg",
-    caption: "Jamon Holmgren facing a rebound shot",
-    players: ["Jamon Holmgren"],
     credit: "Jared Paben",
   },
   {

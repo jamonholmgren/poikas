@@ -6,6 +6,7 @@ import { ScheduleSync } from "./schedule"
 import { teamPage } from "./page"
 
 const SESSION = "poikas_team"
+const ADMIN_SESSION_SECONDS = 12 * 3600
 const slots = new Set([
   ...Array.from({ length: 4 }, (_, i) => ["LW", "C", "RW"].map((p) => `F${i + 1}-${p}`)).flat(),
   ...Array.from({ length: 3 }, (_, i) => ["LD", "RD"].map((p) => `D${i + 1}-${p}`)).flat(),
@@ -70,33 +71,30 @@ export class TeamApp {
       .find((x) => x.startsWith(SESSION + "="))
       ?.slice(SESSION.length + 1)
     const s = cookie && this.store.auth().sessions[digest(cookie)]
-    return s && (s.expires === null || s.expires > Date.now()) ? s : undefined
+    return s && ((!s.admin && s.expires === null) || (s.expires !== null && s.expires > Date.now())) ? s : undefined
   }
-  login(player?: string, admin = false) {
+  login(player?: string, admin = false, verifiedHash?: string) {
     const value = token()
     this.store.change("auth", blankAuth, (a) => {
-      for (const [key, s] of Object.entries(a.sessions)) if (s.expires !== null && s.expires <= Date.now()) delete a.sessions[key]
-      a.sessions[digest(value)] = { player, admin, expires: null }
+      if ((admin ? a.adminHash : a.teamCodeHash) !== verifiedHash) fail(401, "The sign-in details changed. Try again.")
+      for (const [key, s] of Object.entries(a.sessions)) if ((s.admin && s.expires === null) || (s.expires !== null && s.expires <= Date.now())) delete a.sessions[key]
+      a.sessions[digest(value)] = { player, admin, expires: admin ? Date.now() + ADMIN_SESSION_SECONDS * 1000 : null }
     })
-    return this.cookie(value)
+    return this.cookie(value, admin ? ADMIN_SESSION_SECONDS : undefined)
   }
-  cookie(value: string) {
+  cookie(value: string, maxAge = 34560000) {
     const secure = this.origin.startsWith("https:") ? "; Secure" : ""
-    // Browsers cap cookie lifetime. Renew it on each visit; server sessions never expire.
-    return `${SESSION}=${value}; Path=/team; HttpOnly; SameSite=Lax; Max-Age=34560000${secure}`
+    // Browsers cap cookie lifetime. Only player cookies renew on each visit.
+    return `${SESSION}=${value}; Path=/team; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
   }
   attempt(ip: string, identity: string) {
     let limited = false
     this.store.change("auth", blankAuth, (a) => {
       for (const [key, x] of Object.entries(a.attempts)) if (x.until < Date.now()) delete a.attempts[key]
-      for (const [key, max] of [
-        [digest("ip:" + ip), 30],
-        [digest("user:" + identity), identity === "admin" ? 8 : 6],
-      ] as const) {
-        const x = (a.attempts[key] ||= { count: 0, until: Date.now() + 15 * 60000 })
-        x.count++
-        if (x.count > max) limited = true
-      }
+      const key = digest(identity + ":" + ip)
+      const x = (a.attempts[key] ||= { count: 0, until: Date.now() + 15 * 60000 })
+      x.count++
+      limited = x.count > (identity === "admin" ? 8 : 12)
     })
     if (limited) fail(429, "Too many attempts. Try again in 15 minutes, or check the team code with the admin.")
   }
@@ -117,12 +115,12 @@ export class TeamApp {
             "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
           },
         })
-      const actor = this.session(req),
+      const actor = this.enabled ? this.session(req) : undefined,
         state = this.store.state(),
         all = fixtures(this.data, state)
       if (path === "/team/api/state" && req.method === "GET") {
-        const roster = players(this.data, state).filter(
-          (p) => this.data.seasons.some((s) => s.current && s.roster.includes(p.name)) || Object.hasOwn(state.extraPlayers, p.id) || actor?.player === p.id,
+        const roster = players(this.data, state).filter(p =>
+          this.data.seasons.some(s => s.current && (s.roster.includes(p.name) || state.extraPlayers[p.id]?.teams.includes(seasonKey(s)))),
         )
         if (!actor)
           return json({
@@ -155,6 +153,7 @@ export class TeamApp {
               result: f.result,
               cancelled: f.cancelled,
               changedAt: f.changedAt,
+              unconfirmed: f.unconfirmed,
               in: rows.filter((p) => p.status === "in").length,
               out: rows.filter((p) => p.status === "out").length,
               unknown: rows.filter((p) => p.status === "unknown").length,
@@ -179,7 +178,7 @@ export class TeamApp {
             : undefined,
         })
         const value = req.headers.get("cookie")?.match(/(?:^|;\s*)poikas_team=([^;]+)/)?.[1]
-        if (value) response.headers.set("set-cookie", this.cookie(value))
+        if (value && !actor.admin) response.headers.set("set-cookie", this.cookie(value))
         return response
       }
       if (path === "/team/api/backup" && req.method === "GET") {
@@ -216,19 +215,26 @@ export class TeamApp {
       }
       if (!b || typeof b !== "object" || Array.isArray(b)) fail(400, "Invalid request.")
       if (path === "/team/api/login") {
-        const player = players(this.data, state).find((p) => p.id === b.player)
-        if (!player || typeof b.code !== "string" || b.code.length < 4 || b.code.length > 32) fail(400, "Choose your player and enter the team code.")
-        this.attempt(ip, player.id)
+        if (typeof b.player !== "string" || typeof b.code !== "string" || b.code.length < 4 || b.code.length > 32)
+          fail(400, "Choose your player and enter the team code.")
+        this.attempt(ip, "team-code")
         const hash = this.store.auth().teamCodeHash
         if (!hash) fail(503, "The team code has not been configured yet.")
         if (!(await Bun.password.verify(b.code, hash))) fail(401, "Team code not recognized. Check the code with your team.")
-        return json({ ok: true }, 200, { "set-cookie": this.login(player.id) })
+        const player = players(this.data, state).find(p => {
+          const chosen = p.id === b.player || (b.player === "guest" && typeof b.guestName === "string" && p.name.toLowerCase() === b.guestName.trim().toLowerCase())
+          if (!chosen) return false
+          const currentRoster = this.data.seasons.some(s => s.current && (s.roster.includes(p.name) || state.extraPlayers[p.id]?.teams.includes(seasonKey(s))))
+          return currentRoster || all.some(f => f.result === "pending" && f.date >= pacificDay() && !f.cancelled && state.games[f.key]?.guests.includes(p.id))
+        })
+        if (!player) fail(400, "Player not found on a current roster or upcoming game. Check with the team admin.")
+        return json({ ok: true }, 200, { "set-cookie": this.login(player.id, false, hash) })
       }
       if (path === "/team/api/admin-login") {
         this.attempt(ip, "admin")
         const hash = this.store.auth().adminHash
         if (!hash || typeof b.password !== "string" || b.password.length > 200 || !(await Bun.password.verify(b.password, hash))) fail(401, "Password not recognized.")
-        return json({ ok: true }, 200, { "set-cookie": this.login(undefined, true) })
+        return json({ ok: true }, 200, { "set-cookie": this.login(undefined, true, hash) })
       }
       if (!actor) fail(401, "Please sign in again.")
       if (path === "/team/api/logout") {
@@ -237,7 +243,7 @@ export class TeamApp {
           this.store.change("auth", blankAuth, (a) => {
             delete a.sessions[digest(cookie)]
           })
-        return json({ ok: true }, 200, { "set-cookie": `${SESSION}=; Path=/team; HttpOnly; SameSite=Lax; Max-Age=0` })
+        return json({ ok: true }, 200, { "set-cookie": this.cookie("", 0) })
       }
       if (path === "/team/api/attendance") {
         const game = all.find((f) => f.key === b.game)
@@ -262,7 +268,8 @@ export class TeamApp {
       }
       if (path === "/team/api/team-code") {
         if (typeof b.code !== "string" || b.code.length < 4 || b.code.length > 32) fail(400, "Use a team code of 4 to 32 characters.")
-        const hash = Bun.password.hashSync(b.code)
+        const hash = await Bun.password.hash(b.code)
+        if (!this.session(req)?.admin) fail(401, "Please sign in again.")
         this.store.change("auth", blankAuth, (a) => {
           a.teamCodeHash = hash
           a.pins = {}
@@ -273,12 +280,13 @@ export class TeamApp {
       }
       if (path === "/team/api/admin-password") {
         if (typeof b.password !== "string" || b.password.length < 16 || b.password.length > 200) fail(400, "Use at least 16 characters.")
-        const hash = Bun.password.hashSync(b.password)
+        const hash = await Bun.password.hash(b.password)
+        if (!this.session(req)?.admin) fail(401, "Please sign in again.")
         this.store.change("auth", blankAuth, (a) => {
           a.adminHash = hash
           for (const [key, s] of Object.entries(a.sessions)) if (s.admin) delete a.sessions[key]
         })
-        return json({ ok: true }, 200, { "set-cookie": this.login(undefined, true) })
+        return json({ ok: true }, 200, { "set-cookie": this.login(undefined, true, hash) })
       }
       if (path === "/team/api/lines") {
         const game = all.find((f) => f.key === b.game)
@@ -327,16 +335,13 @@ export class TeamApp {
       if (path === "/team/api/restore") {
         if (!validBackup(b.backup)) fail(400, "This is not a valid private Poikas backup.")
         const path = join(this.store.dir, "before-restore-" + Date.now() + ".json")
-        this.store.write(path, this.store.backup())
-        this.store.change("state", blankState, (s) => {
-          for (const k of Object.keys(s)) delete (s as any)[k]
-          Object.assign(s, b.backup.state)
-        })
-        this.store.change("auth", blankAuth, (a) => {
-          for (const k of Object.keys(a)) delete (a as any)[k]
-          Object.assign(a, b.backup.auth)
-          a.sessions = {}
-          a.resets = {}
+        const { games, extraPlayers, schedule, sync } = b.backup.state
+        this.store.change("state", blankState, state => {
+          this.store.write(path, this.store.backup())
+          state.games = games
+          state.extraPlayers = extraPlayers
+          state.schedule = schedule
+          state.sync = sync
         })
         return json({ ok: true })
       }

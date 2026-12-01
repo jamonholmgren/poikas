@@ -1,3 +1,5 @@
+import { pacificDay } from "../utils/dates"
+import { escapeHtml } from "../utils/strings"
 import type { Game, PoikasData } from "../types"
 import { routePage } from "../route"
 import { ChampTile } from "../components/ChampTile"
@@ -42,7 +44,7 @@ export function HomePage(data: PoikasData) {
             <img
               src="${img("poikas-rec-and-cc-2025-fall-double-championship.jpg")}?c=${serverStart}"
               alt="Suomi Poikas Rec and CC teams celebrating their Fall 2025 championships"
-              onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';"
+              data-fallback="${img("000-placeholder.jpg")}"
             />
             <figcaption>Two teams, two trophies: celebrating our Fall 2025 double championship.</figcaption>
           </figure>
@@ -80,7 +82,7 @@ export function HomePage(data: PoikasData) {
                   <img
                     src="${rec.photos && rec.photos[0] ? img(rec.photos[0]) : img("000-placeholder.jpg")}"
                     alt="${rec.year} ${rec.seasonName} Rec League"
-                    onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';"
+                    data-fallback="${img("000-placeholder.jpg")}"
                   />
                 </div>
                 <div class="mini-hero-info">
@@ -107,12 +109,12 @@ export function HomePage(data: PoikasData) {
               lastRecGame
                 ? `<a href="${rec.url}" class='game'>
                     <div class='league'>Latest Game</div>
-                    <div class='teams'>Poikas vs ${lastRecGame.vs}</div>
+                    <div class='teams'>Poikas vs ${escapeHtml(lastRecGame.vs)}</div>
                     <div class='result'>${lastRecGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${lastRecGame.result} ${lastRecGame.us}-${
                       lastRecGame.them
                     }</div>
                     ${lastRecGame.sisu ? `<div class='sisu'>${`🇫🇮 Sisu Cup: ${lastRecGame.sisu}` || ""}</div>` : ""}
-                    <div class='notable'>${lastRecGame.notable || ""}</div>
+                    <div class='notable'>${escapeHtml(lastRecGame.notable || "")}</div>
                   </a>`
                 : "<div class='game'>No games completed yet</div>"
             }
@@ -120,8 +122,8 @@ export function HomePage(data: PoikasData) {
                 nextRecGame
                   ? `<a href="${rec.url}" class='game'>
                       <div class='league'>Next Game</div>
-                      <div class='teams'>Poikas vs ${nextRecGame.vs}<br />${nextRecGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
-                      <div class='notable'>${nextRecGame.notable || ""}</div>
+                      <div class='teams'>Poikas vs ${escapeHtml(nextRecGame.vs)}<br />${nextRecGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
+                      <div class='notable'>${escapeHtml(nextRecGame.notable || "")}</div>
                       <p class="matchup-record">${opponentRecord(rec, nextRecGame)}</p>
                     </a>`
                   : "<div class='game'>No Rec games scheduled</div>"
@@ -136,7 +138,7 @@ export function HomePage(data: PoikasData) {
                   <img
                     src="${cc.photos && cc.photos[0] ? img(cc.photos[0]) : img("000-placeholder.jpg")}"
                     alt="${cc.year} ${cc.seasonName} CC League"
-                    onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';"
+                    data-fallback="${img("000-placeholder.jpg")}"
                   />
                 </div>
                 <div class="mini-hero-info">
@@ -163,10 +165,10 @@ export function HomePage(data: PoikasData) {
               lastCCGame
                 ? `<a href="${cc.url}" class='game'>
                     <div class='league'>Latest Game</div>
-                    <div class='teams'>Poikas vs ${lastCCGame.vs}<br />${lastCCGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
+                    <div class='teams'>Poikas vs ${escapeHtml(lastCCGame.vs)}<br />${lastCCGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
                     <div class='result'>${lastCCGame.result} ${lastCCGame.us}-${lastCCGame.them}</div>
                     ${lastCCGame.sisu ? `<div class='sisu'>${`🇫🇮 Sisu Cup: ${lastCCGame.sisu}` || ""}</div>` : ""}
-                    <div class='notable'>${lastCCGame.notable || ""}</div>
+                    <div class='notable'>${escapeHtml(lastCCGame.notable || "")}</div>
                   </a>`
                 : "<div class='game'>No games completed yet</div>"
             }
@@ -174,8 +176,8 @@ export function HomePage(data: PoikasData) {
                 nextCCGame
                   ? `<a href="${cc.url}" class='game'>
                       <div class='league'>Next Game</div>
-                      <div class='teams'>Poikas vs ${nextCCGame.vs}<br />${nextCCGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
-                      <div class='notable'>${nextCCGame.notable || ""}</div>
+                      <div class='teams'>Poikas vs ${escapeHtml(nextCCGame.vs)}<br />${nextCCGame.date?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</div>
+                      <div class='notable'>${escapeHtml(nextCCGame.notable || "")}</div>
                       <p class="matchup-record">${opponentRecord(cc, nextCCGame)}</p>
                     </a>`
                   : "<div class='game'>No CC games scheduled</div>"
@@ -188,8 +190,8 @@ export function HomePage(data: PoikasData) {
       <article>
         <h2>What's New?</h2>
         <ul>
-          ${lastRecGame ? `<li><a href="${rec.url}">Rec latest:</a> ${lastRecGame.date?.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) || "Latest game"} — ${lastRecGame.result} ${lastRecGame.us}-${lastRecGame.them} vs ${lastRecGame.vs}.</li>` : ""}
-          ${lastCCGame ? `<li><a href="${cc.url}">CC latest:</a> ${lastCCGame.date?.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) || "Latest game"} — ${lastCCGame.result} ${lastCCGame.us}-${lastCCGame.them} vs ${lastCCGame.vs}.</li>` : ""}
+          ${lastRecGame ? `<li><a href="${rec.url}">Rec latest:</a> ${lastRecGame.date?.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) || "Latest game"} — ${lastRecGame.result} ${lastRecGame.us}-${lastRecGame.them} vs ${escapeHtml(lastRecGame.vs)}.</li>` : ""}
+          ${lastCCGame ? `<li><a href="${cc.url}">CC latest:</a> ${lastCCGame.date?.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) || "Latest game"} — ${lastCCGame.result} ${lastCCGame.us}-${lastCCGame.them} vs ${escapeHtml(lastCCGame.vs)}.</li>` : ""}
           <li>Fall 2025: both Rec and CC teams won the championship.</li>
         </ul>
 
@@ -231,14 +233,6 @@ export function HomePage(data: PoikasData) {
 }
 
 export function upcomingPendingGames(games: Game[], now = new Date()) {
-  const today = localDateKey(now)
-  return games.filter((g) => g.result == "pending" && (!g.date || gameDateKey(g.date) >= today))
-}
-
-function gameDateKey(date: Date) {
-  return date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()
-}
-
-function localDateKey(date: Date) {
-  return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
+  const today = pacificDay(now)
+  return games.filter((g) => g.result === "pending" && (!g.date || g.date.toISOString().slice(0, 10) >= today))
 }

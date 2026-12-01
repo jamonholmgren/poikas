@@ -1,18 +1,22 @@
 name: Poikas team-room host setup
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      - name: Trust the existing deployment host
+      - name: Verify the deployment host key
         env:
           REMOTE_HOST: ${{ secrets.CUSTOM_REMOTE_SERVER }}
-        run: ssh-keyscan -p 22 "$REMOTE_HOST" >> ~/.ssh/known_hosts
+        run: bash scripts/verify-deploy-host.sh
       - name: Inspect only the Poikas deployment and service
         env:
           CUSTOM_REMOTE_URL: ${{ secrets.CUSTOM_REMOTE_URL }}

@@ -1361,7 +1361,7 @@ export const poikasData: PoikasDataRaw = {
     {
       number: 51,
       name: "Jamon Holmgren",
-      bio: "Jamon was the first full time goalie for the Poikas from the beginning. He is now the full-time goalie for both the Rec and CC teams.",
+      bio: "Jamon was the original Poikas goalie and returned as the regular CC starter in Fall 2026. He also plays for Rec.",
       pos: "G",
       shoots: "R",
       born: 1981,
@@ -1387,7 +1387,7 @@ export const poikasData: PoikasDataRaw = {
     {
       number: 55,
       name: "Dan Warren",
-      bio: "Dan is a talented and competitive defensemen. He puts a lot of pressure on the other team and can often be found slicing through the neutral zone with the puck.",
+      bio: "Dan is a talented and competitive defenseman. He puts a lot of pressure on the other team and can often be found slicing through the neutral zone with the puck.",
       pos: "D",
       shoots: "L",
       ht: "5-10",
@@ -1421,7 +1421,7 @@ export const poikasData: PoikasDataRaw = {
     {
       number: 78,
       name: "Kevin Sarkela",
-      bio: "Kevin has played at a high level over the past couple decades. He can do it all: defense, center, wing, and finds the back of the net with regularly. His smooth skating, incredible ice awareness, and top tier puck handling makes him one of the most effective players on the Poikas CC team.",
+      bio: "Kevin has played at a high level over the past couple decades. He plays defense, center, and wing and regularly finds the back of the net. His skating, ice awareness, and puck handling make him one of the Poikas’ most effective CC players.",
       pos: "D/C",
       shoots: "L",
       ht: "6-0",
@@ -1441,7 +1441,7 @@ export const poikasData: PoikasDataRaw = {
     {
       number: 18,
       name: "Ethan Kulla",
-      bio: "Ethan is new player who's infectious enthusiasm is clear. He has good instincts and potential and a great locker room presence.",
+      bio: "Ethan brings good instincts and infectious enthusiasm to the ice and the locker room.",
       pos: "D/W",
       shoots: "R",
       ht: "5-9",
@@ -1846,7 +1846,7 @@ export const poikasData: PoikasDataRaw = {
     {
       name: "Kyle Malstrom",
       pos: "G",
-      bio: "Kyle took over for Jamon as the full time CC goalie in 2025. He's a very solid goalie who has a lot of experience and a great teammate.",
+      bio: "Kyle played goal for CC from Fall 2024 through Spring 2026. He’s an experienced goalie and a great teammate.",
     },
     {
       name: "Ward Pearson",

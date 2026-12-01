@@ -1,3 +1,5 @@
+import { defaultStats, populateGoalieStatsAggregates } from "../data/load"
+import { escapeHtml } from "../utils/strings"
 import type { PoikasData, PoikasImage, PlayerSeason, Player, PlayerStats, LeagueName } from "../types"
 import { Champ } from "../components/Champ"
 import { sisuCups } from "../utils/sisuCups"
@@ -21,10 +23,9 @@ export function PlayerPage(data: PoikasData, slug: string) {
   if (!player) return new Response(`Player ${slug} not found`, { status: 404 })
 
   // find next and previous alphabetical player
-  data.players.sort((a, b) => (a.name > b.name ? -1 : 1))
-  const prevPlayer = data.players.find((p) => p.name < player.name)
-  data.players.reverse()
-  const nextPlayer = data.players.find((p) => p.name > player.name)
+  const index = data.players.indexOf(player)
+  const prevPlayer = data.players[index - 1]
+  const nextPlayer = data.players[index + 1]
 
   const recSeasons = player.seasons.Rec.length || "-"
   const ccSeasons = player.seasons.CC.length || "-"
@@ -32,14 +33,10 @@ export function PlayerPage(data: PoikasData, slug: string) {
   const playerImages = images.filter((img: PoikasImage) => img.players.includes(player.name))
   // Also add images from the player's seasons
   const playerSeasonImages = player.seasons.Rec.concat(player.seasons.CC)
-    .map((s) => (s.season.photos && s.season.photos.length ? s.season.photos.slice(0, 1) : []))
+    .map((s) => (s.season.photos && s.season.photos.length ? s.season.photos.slice(0, 1).map(path => ({ path, caption: `${s.year} ${s.seasonName} ${s.leagueName}` })) : []))
     .flat()
-    .filter((im) => typeof im === "string")
-    .map((im: string) => ({
-      path: im,
-      caption: im,
-    }))
-  const allImages = [...playerImages, ...playerSeasonImages]
+
+  const allImages = [...new Map([...playerSeasonImages, ...playerImages].map(image => [image.path, image])).values()]
 
   const rec = player.activeSeasons?.Rec
   const cc = player.activeSeasons?.CC
@@ -88,18 +85,18 @@ export function PlayerPage(data: PoikasData, slug: string) {
           <div class="page-hero-image">
             <img
               src="${player.imageURL}"
-              alt="${player.name} - Player Photo"
+              alt="${escapeHtml(player.name)} - Player Photo"
               id="playerimage"
-              onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';"
+              data-fallback="${img("000-placeholder.jpg")}"
             />
           </div>
           <div class="page-hero-info">
-            <h1 class="page-hero-name">${player.name}</h1>
+            <h1 class="page-hero-name">${escapeHtml(player.name)}</h1>
             <div class="page-hero-details">
               <span class="page-hero-number">#${player.number || "-"}</span>
               <span class="page-hero-position">${fullPos(player.pos)}</span>
             </div>
-            <div class="page-hero-description">${player.bio || ""}</div>
+            <div class="page-hero-description">${escapeHtml(player.bio || "")}</div>
           </div>
         </div>
       </div>
@@ -182,9 +179,9 @@ export function PlayerPage(data: PoikasData, slug: string) {
                   .map(
                     (im) => `
                   <div class="media-item">
-                    <a href="${img(im.path)}" target="_blank">
-                      <img src="${img(im.path)}" alt="${im.caption}" title="${im.caption}" onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';" />
-                      <span class="caption">${im.caption}</span>
+                    <a href="${escapeHtml(img(im.path))}" target="_blank" rel="noopener noreferrer">
+                      <img src="${escapeHtml(img(im.path))}" alt="${escapeHtml(im.caption)}" title="${escapeHtml(im.caption)}" data-fallback="${img("000-placeholder.jpg")}" />
+                      <span class="caption">${escapeHtml(im.caption)}</span>
                     </a>
                   </div>
                 `,
@@ -205,7 +202,7 @@ export function PlayerPage(data: PoikasData, slug: string) {
             return `
               <h3>${k} League Seasons</h3>
               ${renderRosterTable<SeasonData>({
-                id: "${k}-seasons",
+                id: `${k.toLowerCase()}-seasons`,
                 className: "seasons",
                 columns: [
                   { th: "Season", val: "seasonLink", width: 200, alt: "Season name and link" },
@@ -218,6 +215,8 @@ export function PlayerPage(data: PoikasData, slug: string) {
                         { th: "SV%", width: 50, alt: "Save percentage", getValue: goalieStatValue("savePercentageFormatted", true) },
                         { th: "SA/G", width: 50, alt: "Shots against per game", getValue: goalieStatValue("averageShotsAgainstFormatted", true) },
                         { th: "SO", width: 50, alt: "Shutouts", getValue: goalieStatValue("shutouts", true) },
+                        { th: "Shot data", alt: "Games with shot data", getValue: ({ stats, goalieStatsReliable }: SeasonData) =>
+                          goalieStatsReliable && stats?.goalieGamesPlayed ? `${stats.goalieGamesWithShots} of ${stats.goalieGamesPlayed}` : "-" },
                       ]
                     : []),
                   { th: "G", width: 50, alt: "Goals", val: "stats.goals" },
@@ -311,7 +310,7 @@ function buildCareerSeasonData(player: Player): SeasonData[] {
 }
 
 function aggregateSeasonStats(seasons: PlayerSeason[]): PlayerStats {
-  const stats = emptyStats()
+  const stats = defaultStats()
 
   seasons.forEach((playerSeason) => {
     const seasonStats = playerSeason.stats
@@ -409,61 +408,6 @@ function goalieCareerStatsRows(player: Player, stats: PlayerStats) {
     </tr>
   `
 }
-
-function populateGoalieStatsAggregates(stats: PlayerStats) {
-  const gp: number = stats.goalieGamesWithScore
-  const gws: number = stats.goalieGamesWithShots
-  const sa: number = stats.shotsAgainst
-  const ga: number = stats.goalsAgainst - stats.goalsAgainstEmptyNetters
-  const gaw: number = stats.goalsAgainstWithShots - stats.goalsAgainstEmptyNetters
-  const gw: number = stats.goalieWins
-  const gl: number = stats.goalieLosses
-  const gt: number = stats.goalieTies
-  if (gaw > 0) stats.savePercentage = parseFloat((sa > 0 ? ((sa - gaw) / sa) * 100 : 0).toFixed(1))
-  if (gws > 0) stats.averageShotsAgainst = parseFloat((sa / gws).toFixed(1))
-  stats.goalsAgainstAverage = gp > 0 ? parseFloat((ga / gp).toFixed(2)) : 0
-  stats.goalieRecord = `${gw}-${gl}-${gt}`
-  stats.saves = sa - gaw
-
-  stats.goalsAgainstAverageFormatted = gp > 0 ? stats.goalsAgainstAverage.toFixed(2) : "0.00"
-  stats.savePercentageFormatted = stats.savePercentage ? stats.savePercentage.toFixed(1) + "%" : "0.0%"
-  stats.averageShotsAgainstFormatted = stats.averageShotsAgainst ? stats.averageShotsAgainst.toFixed(1) : "0.0"
-}
-
-function emptyStats(): PlayerStats {
-  return {
-    goals: 0,
-    assists: 0,
-    points: 0,
-    penalties: 0,
-    pim: 0,
-    goalieGamesPlayed: 0,
-    goalieGamesWithScore: 0,
-    goalieGamesWithShots: 0,
-    goalieWins: 0,
-    goalieLosses: 0,
-    goalieTies: 0,
-    goalieRecord: "",
-    shotsFor: 0,
-    shotsAgainst: 0,
-    goalsAgainst: 0,
-    goalsAgainstWithShots: 0,
-    goalsAgainstEmptyNetters: 0,
-    savePercentage: 0,
-    goalsAgainstAverage: 0,
-    averageShotsAgainst: 0,
-    shutouts: 0,
-    saves: 0,
-    goalsAgainstAverageFormatted: "",
-    savePercentageFormatted: "",
-    averageShotsAgainstFormatted: "",
-    teamWins: 0,
-    teamLosses: 0,
-    teamTies: 0,
-    record: "",
-  }
-}
-
 function activeStats(season: PlayerSeason) {
   return `
     <tr>

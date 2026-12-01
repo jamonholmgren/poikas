@@ -13,6 +13,7 @@ export type TeamFixture = {
   cancelled: boolean
   changedAt?: string
   sourceId?: string
+  unconfirmed?: boolean
   raw?: Game
   roster: string[]
 }
@@ -44,17 +45,22 @@ export function fixtures(data: PoikasData, state: State): TeamFixture[] {
   for (const f of state.schedule) {
     const base = all.find((x) => x.key === f.key)
     if (base) {
-      Object.assign(base, { date: f.date, time: f.time || base.time, cancelled: f.cancelled || base.cancelled, changedAt: f.changedAt, sourceId: f.id })
+      Object.assign(base, { date: f.date, time: f.time || base.time, cancelled: f.cancelled || base.cancelled, changedAt: f.changedAt, sourceId: f.id, unconfirmed: f.unconfirmed })
       base.vs = f.vs
     } else {
       const s = data.seasons.find((s) => seasonKey(s) === f.season)
       if (s) all.push({ ...f, result: f.cancelled ? "cancelled" : "pending", sourceId: f.id, roster: s.roster })
     }
   }
-  return all.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+  return all.sort((a, b) => a.date.localeCompare(b.date) || timeOrder(a.time) - timeOrder(b.time))
 }
+function timeOrder(time: string) {
+  const match = /^(\d{1,2}):(\d{2})\s*([AP])M/i.exec(time)
+  return match ? (Number(match[1]) % 12 + (match[3].toUpperCase() === "P" ? 12 : 0)) * 60 + Number(match[2]) : 1440
+}
+
 export function players(data: PoikasData, state: State) {
-  const result = new Map(data.players.map((p) => [idFor(p.name), { id: idFor(p.name), name: p.name, goalie: p.pos === "G" }]))
+  const result = new Map(data.players.map((p) => [idFor(p.name), { id: idFor(p.name), name: p.name, goalie: p.pos?.split("/").includes("G") ?? false }]))
   for (const [id, p] of Object.entries(state.extraPlayers)) if (!result.has(id)) result.set(id, { id, name: p.name, goalie: false })
   return [...result.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

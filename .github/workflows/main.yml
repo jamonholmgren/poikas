@@ -1,40 +1,57 @@
-name: Push to custom remote
+name: Deploy Poikas
 
 on:
   push:
     branches:
       - main
 
-jobs:
-  pushToRemote:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+concurrency:
+  group: poikas-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0 # Perform a full clone to avoid shallow clone issues
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Verify the site
+        run: |
+          bun install --frozen-lockfile
+          bun test
+          bunx --package typescript@5.9.3 tsc --noEmit
 
       - name: Set up SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Manually set up known_hosts
-        run: |
-          set -e
-          echo "Adding remote server host key to known_hosts"
-          # Use ssh-keyscan to get the server's SSH host key
-          ssh-keyscan -p 22 ${{ secrets.CUSTOM_REMOTE_SERVER }} >> ~/.ssh/known_hosts
-          # Verify known_hosts file content
-          echo "Verifying known_hosts file content:"
-          cat ~/.ssh/known_hosts
-        shell: bash
+      - name: Verify the deployment host key
+        env:
+          REMOTE_HOST: ${{ secrets.CUSTOM_REMOTE_SERVER }}
+        run: bash scripts/verify-deploy-host.sh
 
-      - name: Force push to custom remote
+      - name: Deploy
         env:
           CUSTOM_REMOTE_URL: ${{ secrets.CUSTOM_REMOTE_URL }}
+          GIT_SSH_COMMAND: ssh -o StrictHostKeyChecking=yes
         run: |
-          git remote add custom-remote $CUSTOM_REMOTE_URL
-          git push custom-remote main --force
-        shell: bash
+          git push "$CUSTOM_REMOTE_URL" HEAD:refs/heads/main
+
+      - name: Check public routes after deploy
+        run: |
+          for path in / /about /players/ /robots.txt /sitemap.xml; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 15 "https://suomipoikas.com$path" --output /dev/null
+          done

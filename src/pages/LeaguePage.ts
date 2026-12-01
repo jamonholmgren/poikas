@@ -1,24 +1,25 @@
 import type { Game, Player, PlayerStats, PoikasData, Season } from "../types"
 import { routePage } from "../route"
-import poikasSettings from "../data/poikas.json"
+import { calendarLinks } from "../utils/calendar"
+import { gameDate } from "../utils/dates"
 import { img } from "../image"
 import { renderRosterTable } from "../utils/renderRosterTable"
-import { fullPlayoffs, fullRecord, notableAbbr, shortenName } from "../utils/strings"
+import { escapeHtml, fullPlayoffs, fullRecord, notableAbbr, shortenName } from "../utils/strings"
 
 export function LeaguePage(data: PoikasData, slug: string) {
-  const league = data.seasons.find((l) => l.url.endsWith(slug))
+  const league = data.seasons.find((l) => l.url === "/seasons/" + slug.replace(/\/$/, ""))
   if (!league) return new Response(`League not found: ${slug}`, { status: 404 })
 
   const allSeasons = data.leagues[league.leagueName].seasons
   const { url, schedule, year, seasonName, leagueName, description, photos, wins, losses, ties, playoffs, videos, games, players, sidebar } = league
-  const metaImage = (photos && img(photos[0])) || img("finland-flag-icon.png")
-  const leagueStandingsHTML = schedule ? `<a href="${schedule}" target="_blank">MVIA</a>` : "-"
-  const calendarFeed = poikasSettings.calendarFeeds[url as keyof typeof poikasSettings.calendarFeeds]
-  const webcalFeed = calendarFeed?.replace(/^https:/, "webcal:")
+  const metaImage = img(photos?.[0] || "finland-flag-icon.png")
+  const leagueStandingsHTML = schedule ? `<a href="${escapeHtml(schedule)}" target="_blank" rel="noopener noreferrer">MVIA</a>` : "-"
+  const currentSeason = data.leagues[leagueName].current || allSeasons.at(-1)
 
+  const statsFor = (player: Player) => player.seasons[leagueName]?.find((s) => s.season === league)?.stats
   const getValueCustom = (prop: keyof PlayerStats) => (player: Player) => {
     if (league.ignoreGoalieStats && goalieStatNeedsReliableSource(prop)) return "-"
-    const seasonStats = player.seasons[leagueName]?.find((s) => s.year === year && s.seasonName === seasonName)?.stats
+    const seasonStats = statsFor(player)
     const s = seasonStats && seasonStats[prop]
     if (s === undefined || s === null) return "-"
     if (typeof s === "string") return s || "-"
@@ -46,11 +47,11 @@ export function LeaguePage(data: PoikasData, slug: string) {
       <div class="league-hero page-hero">
         <div class="page-hero-content">
           <div class="page-hero-image">
-            <a href="${metaImage}" target="_blank">
+            <a href="${metaImage}" target="_blank" rel="noopener noreferrer">
               <img
                 src="${metaImage}"
                 alt="${year} ${seasonName} ${leagueName} - League Photo"
-                onerror="this.onerror=null;this.src='${img("000-placeholder.jpg")}';"
+                data-fallback="${img("000-placeholder.jpg")}"
               />
             </a>
           </div>
@@ -70,7 +71,7 @@ export function LeaguePage(data: PoikasData, slug: string) {
                 <span class="stat-label">Players</span>
               </div>
             </div>
-            <div class="page-hero-description">${description || ""}</div>
+            <div class="page-hero-description">${escapeHtml(description || "")}</div>
           </div>
         </div>
       </div>
@@ -109,34 +110,7 @@ export function LeaguePage(data: PoikasData, slug: string) {
           <div class="content-card">
             <h3>Team Schedule</h3>
             <p>Subscribe to our ${leagueName} schedule:</p>
-            <ul class="schedule-links">
-              ${calendarFeed ? `
-              <li>
-                <a href="${webcalFeed}" target="_blank">
-                  📅 Webcal: Apple Calendar
-                </a>
-              </li>
-              <li>
-                <a href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(calendarFeed)}" target="_blank">
-                  📅 Subscribe in Google Calendar
-                </a>
-              </li>
-              <li>
-                <a href="${calendarFeed}" target="_blank">
-                  📄 ICS file: Outlook, iCal, etc.
-                </a>
-              </li>` : `
-              <li>
-                <a href="webcal://ics.benchapp.com/eyJwbGF5ZXJJZCI6NDY1ODAzLCJ0ZWFtSWQiOlsyNDYyNDBdfQ" target="_blank">
-                  📅 Webcal: Apple Calendar, Google Calendar
-                </a>
-              </li>
-              <li>
-                <a href="https://ics.benchapp.com/eyJwbGF5ZXJJZCI6NDY1ODAzLCJ0ZWFtSWQiOlsyNDYyNDBdfQ==" target="_blank">
-                  📄 ICS file: Outlook, iCal, etc.
-                </a>
-              </li>`}
-            </ul>
+            ${calendarLinks(url) || (currentSeason && currentSeason.url !== url ? `<p><a href="${currentSeason.url}">View the current ${leagueName} schedule</a></p>` : "<p>No calendar feed is available for this season.</p>")}
           </div>
         </div>
       </div>
@@ -192,6 +166,7 @@ export function LeaguePage(data: PoikasData, slug: string) {
         })}
 
         <h3>Goalies</h3>
+        <p>Save percentage and shots against per game use games with recorded shots.</p>
         ${renderRosterTable({
           id: "goalies",
           className: "roster",
@@ -206,6 +181,10 @@ export function LeaguePage(data: PoikasData, slug: string) {
             { th: "SV%", width: 30, alt: "Save percentage", getValue: getValueCustom("savePercentageFormatted") },
             { th: "SA/G", width: 30, alt: "Shots against per game", getValue: getValueCustom("averageShotsAgainstFormatted") },
             { th: "SO", width: 30, alt: "Shutouts", getValue: getValueCustom("shutouts") },
+            { th: "Shot data", alt: "Games with shot data", getValue: player => {
+              const stats = statsFor(player)
+              return !league.ignoreGoalieStats && stats?.goalieGamesPlayed ? `${stats.goalieGamesWithShots} of ${stats.goalieGamesPlayed}` : "-"
+            } },
             { th: "Ht", val: "ht", width: 30, xtra: true, alt: "Height" },
             { th: "Wt", val: "wt", width: 30, xtra: true, alt: "Weight" },
             { th: "Sh", val: "shoots", width: 30, xtra: true, alt: "Shoots left or right" },
@@ -234,12 +213,12 @@ export function LeaguePage(data: PoikasData, slug: string) {
             </thead>
             <tbody>
               ${
-                games
+                games?.length
                   ? games
                       .map(
                         (game) => `
                       <tr>
-                        <td>${game.date ? game.date.toLocaleDateString() : "-"}</td>
+                        <td>${gameDate(game.date)}</td>
                         <td>${game.vsLink}</td>
                         <td>${gameScore(game)}</td>
                         <td>${gameShots(game)}</td>
@@ -250,7 +229,7 @@ export function LeaguePage(data: PoikasData, slug: string) {
                     `
                       )
                       .join("\n")
-                  : "<td colspan='6'>No game data available for this season</td>"
+                  : "<tr><td colspan='7'>No game data available for this season</td></tr>"
               }
             </tbody>
           </table>

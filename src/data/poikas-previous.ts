@@ -106,7 +106,7 @@ export const poikasPrevious: SeasonRaw[] = [
         goalie: "Jamon Holmgren",
       },
       {
-        date: new Date("2019-01-04"),
+        date: new Date("2020-01-04"),
         vs: "Mother Russia",
         us: 5,
         them: 1,
@@ -114,7 +114,7 @@ export const poikasPrevious: SeasonRaw[] = [
         goalie: "Jamon Holmgren",
       },
       {
-        date: new Date("2019-01-18"),
+        date: new Date("2020-01-18"),
         vs: "Mother Russia",
         us: 2,
         them: 3,
@@ -2235,7 +2235,7 @@ export const poikasPrevious: SeasonRaw[] = [
         stats: {
           "Asa Storm": { goals: 1 },
           "Nolan Storm": { goals: 1, assists: 1 },
-          "Kieran Sarkela": { goals: 1 },
+          "Kieren Sarkela": { goals: 1 },
         },
         shotsUs: 22,
         shotsThem: 29,
@@ -2871,8 +2871,6 @@ export const poikasPrevious: SeasonRaw[] = [
         result: "lost",
         goalie: "Kyle Malstrom",
         notable: "Jamon out injured (MCL). No stats available.",
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         date: new Date("2024-11-10"),
@@ -2888,8 +2886,6 @@ export const poikasPrevious: SeasonRaw[] = [
           "Russ Tapio": { goals: 1 },
           "Caleb Aring": { goals: 1 },
         },
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Deadguys",
@@ -2935,8 +2931,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats/info available for this game.",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Bandits",
@@ -2963,8 +2957,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats available. Jamon out injured.",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "CCCP",
@@ -2976,8 +2968,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "Playoffs quarterfinals. No stats available.",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Local Legends",
@@ -2989,8 +2979,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "Playoffs semifinals -- last game this season. No stats available.",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
     ],
   },
@@ -3490,7 +3478,7 @@ export const poikasPrevious: SeasonRaw[] = [
         goalie: "Jamon Holmgren",
         stats: {
           "Treven Erickson": { goals: 2 },
-          "Kieran Sarkela": { goals: 1, assists: 1 },
+          "Kieren Sarkela": { goals: 1, assists: 1 },
           "Jared Matson": { goals: 1 },
           "Konrad Stenersen": { goals: 1, penalties: 2 },
           "Caleb Aring": { goals: 1, assists: 1 },
@@ -3706,7 +3694,7 @@ export const poikasPrevious: SeasonRaw[] = [
         goalie: "Kyle Malstrom",
         stats: {
           "Caleb Aring": { goals: 1 },
-          "Kieran Sarkela": { goals: 2 },
+          "Kieren Sarkela": { goals: 2 },
           "Ward Pearson": { goals: 2 },
           "Nels Tapio": { goals: 1, assists: 1, penalties: 1 },
           "Russ Tapio": { assists: 1 },
@@ -3889,7 +3877,7 @@ export const poikasPrevious: SeasonRaw[] = [
         stats: {
           "Joel Mattila": { goals: 1, assists: 1 },
           "Asa Storm": { goals: 2 },
-          "Brendan Mattila": { goals: 1 },
+          "Brenden Mattila": { goals: 1 },
           "Levi Estola": { goals: 1 },
           "Zacharias Snellman": { assists: 1 },
           "Dan Warren": { assists: 1 },
@@ -4244,8 +4232,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats provided",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Jugs",
@@ -4257,8 +4243,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats provided",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Bandits",
@@ -4270,8 +4254,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats provided",
         goalie: "Kyle Malstrom",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Local Legends",
@@ -4325,8 +4307,6 @@ export const poikasPrevious: SeasonRaw[] = [
         notable: "No stats provided",
         goalie: "Jamon Holmgren",
         stats: {},
-        shotsUs: 20,
-        shotsThem: 20,
       },
       {
         vs: "Jugs",

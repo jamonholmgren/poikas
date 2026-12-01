@@ -1,3 +1,5 @@
+import { escapeHtml, notableAbbr } from "../utils/strings"
+import { isPlayed } from "../data/load"
 import type { PoikasData } from "../types"
 import { routePage } from "../route"
 import { gamesAgainstOpponent } from "../data/load"
@@ -33,8 +35,8 @@ export function OpponentPage(data: PoikasData, slug: string) {
     // <span class="caption" id="playerimagecaption">${player.name}</span>`,
     main: `
       <article>
-        <h2 id="playername">${name}</h2>
-        <p id="bio">Games played between the Suomi Poikas and the ${name}.</p>
+        <h1>${escapeHtml(name)}</h1>
+        <p id="bio">Games played between the Suomi Poikas and ${escapeHtml(name)}.</p>
 
         ${
           recGames.length > 0
@@ -42,7 +44,7 @@ export function OpponentPage(data: PoikasData, slug: string) {
         <h2>Rec League</h2>
 
         <div class="table-container">
-          <table class="statsheet" id="statsheet">
+          <table class="statsheet" id="rec-stats">
             <tr>
               <th>All Time Wins</th>
               <td>${recWins}</td>
@@ -75,10 +77,10 @@ export function OpponentPage(data: PoikasData, slug: string) {
                   (game) => `
                       <tr>
                         <td><a href="${game.season?.url}">${game.season?.year} ${game.season?.seasonName}</a></td>
-                        <td class="extra">${game.vs}</td>
-                        <td>${game.result} ${game.us}-${game.them}</td>
+                        <td class="extra">${escapeHtml(game.vs)}</td>
+                        <td>${isPlayed(game) || game.result === "forfeited" ? `${game.result} ${game.us ?? "–"}-${game.them ?? "–"}` : game.result === "cancelled" ? "Cancelled" : "Upcoming"}</td>
                         <td>${game.sisuPlayer?.profileLink || "-"}</td>
-                        <td class="extra">${game.notable || "-"}</td>
+                        <td class="extra">${notableAbbr(game.notable, 60)}</td>
                       </tr>
                     `
                 )
@@ -96,7 +98,7 @@ export function OpponentPage(data: PoikasData, slug: string) {
         <h2>CC League</h2>
 
         <div class="table-container">
-          <table class="statsheet" id="statsheet">
+          <table class="statsheet" id="cc-stats">
             <tr>
               <th>All Time Wins</th>
               <td>${cWins}</td>
@@ -113,7 +115,7 @@ export function OpponentPage(data: PoikasData, slug: string) {
         </div>
 
         <div class="table-container">
-          <table id="rec-games" class="roster">
+          <table id="cc-games" class="roster">
             <thead>
               <tr>
                 <th>Season</th>
@@ -129,10 +131,10 @@ export function OpponentPage(data: PoikasData, slug: string) {
                   (game) => `
                       <tr>
                         <td><a href="${game.season?.url}">${game.season?.year} ${game.season?.seasonName}</a></td>
-                        <td class="extra">${game.vs}</td>
-                        <td>${game.result} ${game.us}-${game.them}</td>
+                        <td class="extra">${escapeHtml(game.vs)}</td>
+                        <td>${isPlayed(game) || game.result === "forfeited" ? `${game.result} ${game.us ?? "–"}-${game.them ?? "–"}` : game.result === "cancelled" ? "Cancelled" : "Upcoming"}</td>
                         <td>${game.sisuPlayer?.profileLink || "-"}</td>
-                        <td class="extra">${game.notable || "-"}</td>
+                        <td class="extra">${notableAbbr(game.notable, 60)}</td>
                       </tr>
                     `
                 )

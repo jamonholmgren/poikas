@@ -1,3 +1,4 @@
+import { gameDate } from "./dates"
 import type { Game, Player } from "../types"
 
 export function sisuCups(player: Player) {
@@ -14,7 +15,7 @@ export function sisuCups(player: Player) {
     return {
       season: s.link,
       game: g.vsLink,
-      date: g.date?.toLocaleDateString() || "-",
+      date: gameDate(g.date),
       score: `${g.us}-${g.them} (${g.result})`,
       notable: g.notable || "-",
     }

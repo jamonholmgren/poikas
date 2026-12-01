@@ -1,8 +1,9 @@
 import { routePage } from "../route"
 import type { PoikasData } from "../types"
+import { calendarLinks } from "../utils/calendar"
 import { img } from "../image"
 
-export function AboutPage(_data: PoikasData) {
+export function AboutPage(data: PoikasData) {
   return routePage({
     path: "/about",
     title: "About Suomi Poikas",
@@ -25,7 +26,7 @@ export function AboutPage(_data: PoikasData) {
         <p>
           The club is made up primarily of Finnish-American players. Most seasons, there
           is a Rec League team and a CC League team. We play at the
-          <a href="https://mtviewice.com/" target="_blank">Mountain View Ice Arena</a>
+          <a href="https://mtviewice.com/" target="_blank" rel="noopener noreferrer">Mountain View Ice Arena</a>
           in Vancouver, Washington, USA.
         </p>
         <p>
@@ -35,39 +36,28 @@ export function AboutPage(_data: PoikasData) {
         <h2>Connect with Us</h2>
         <p>
           Follow us on
-          <a href="https://www.facebook.com/profile.php?id=100069293784030" target="_blank">Facebook</a>!
+          <a href="https://www.facebook.com/profile.php?id=100069293784030" target="_blank" rel="noopener noreferrer">Facebook</a>!
         </p>
         <p>
-          Also check out our recent
-          <a href="https://www.youtube.com/watch?v=y-PfIM5V3_Q" target="_blank">Fall 2023 Rec championship video</a>.
+          Watch our
+          <a href="https://www.youtube.com/watch?v=y-PfIM5V3_Q" target="_blank" rel="noopener noreferrer">Fall 2023 Rec championship video</a>.
         </p>
-        <p>Subscribe to our Rec & CC schedules:</p>
-        <ul>
-          <li>
-            <a href="webcal://ics.benchapp.com/eyJwbGF5ZXJJZCI6NDY1ODAzLCJ0ZWFtSWQiOlsyNDYyNDBdfQ"
-              >Webcal link: Apple Calendar, Google Calendar</a
-            >
-          </li>
-          <li>
-            <a href="https://ics.benchapp.com/eyJwbGF5ZXJJZCI6NDY1ODAzLCJ0ZWFtSWQiOlsyNDYyNDBdfQ==" target="_blank"
-              >ICS file: Outlook, iCal, etc.</a
-            >
-          </li>
-        </ul>
-
+        <h2>Team calendars</h2>
+        ${(["Rec", "CC"] as const).map(league => {
+          const season = data.leagues[league].current || data.leagues[league].seasons.at(-1)
+          return season ? `<h3>${league}</h3>${calendarLinks(season.url) || `<p><a href="${season.url}">View the ${league} schedule</a></p>`}` : ""
+        }).join("")}
         <h2 id="join">Join the team</h2>
         <p>
           If you're located in the southwest Washington state area, of Finnish
           descent, and interested in joining the team, please contact Joel
-          Mattila. You can contact him on LinkedIn or Facebook. We won't put
-          contact information here to avoid spam.
+          Mattila on LinkedIn or Facebook.
         </p>
         <p>
-          We have a limited amount of spots available, so we can't guarantee a
+          We have a limited number of spots available, so we can't guarantee a
           spot on the team. Seasons are Fall, Spring, and sometimes Summer.
           Fall is the longest, then Spring, and Summer is the shortest and
-          most casual. We play every Saturday night at Mountain View Ice Arena
-          in Vancouver, Washington.
+          most casual. Rec usually plays Saturday nights and CC usually plays Sundays at Mountain View Ice Arena. Check the team schedules for exact times.
         </p>
         <p>
           In addition to our Rec team (beginners), we also have a CC team
@@ -90,7 +80,7 @@ export function AboutPage(_data: PoikasData) {
         </p>
         <p>
           Hockey isn't a cheap sport, but it's a lot of fun and there's great
-          comradery. You'll probably spend a couple grand or more getting
+          camaraderie. You'll probably spend a couple grand or more getting
           started, so just be aware of that.
         </p>
         <h2>Conduct</h2>
