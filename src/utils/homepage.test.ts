@@ -33,7 +33,7 @@ describe("Homepage refresh", () => {
   test("calculates current matchup records from completed games only", () => {
     const rec = season("Rec"), cc = season("CC")
     expect(opponentRecord(rec, rec.games!.find(g => g.result === "pending")!)).toBe("We are 3-0-0 against the Thundersticks this season.")
-    expect(opponentRecord(cc, cc.games!.find(g => g.result === "pending")!)).toBe("We are 1-1-0 against the Jugs this season.")
+    expect(opponentRecord(cc, cc.games!.find(g => g.vs === "Jugs" && g.result === "pending")!)).toBe("We are 1-2-0 against the Jugs this season.")
     const next = { vs: "Bandits", date: new Date("2026-11-22") }
     expect(opponentRecord({ ...cc, games: [{ ...next, result: "pending" }, { ...next, result: "cancelled" }] }, next)).toBe("This is our first game against the Bandits this season.")
     expect(opponentRecord({ ...cc, games: [{ ...next, result: "won", date: new Date("2026-12-01") }] }, next)).toContain("first game")

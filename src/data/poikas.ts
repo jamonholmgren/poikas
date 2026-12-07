@@ -1282,9 +1282,21 @@ export const poikasData: PoikasDataRaw = {
         },
         {
           vs: "Jugs",
-          result: "pending",
+          us: 3,
+          them: 10,
+          result: "lost",
           date: new Date("2026-12-06"),
-          notable: "11:00 PM",
+          notable: "Rec call-ups Zacharias Snellman and Ryan Tapio scored all three Poikas goals. The Jugs shot extremely well.",
+          goalie: "Jamon Holmgren",
+          stats: {
+            "Zacharias Snellman": { goals: 2 },
+            "Ryan Tapio": { goals: 1 },
+            "Asa Storm": { assists: 1 },
+            "Nels Tapio": { assists: 1 },
+            "Kevin Sarkela": { penalties: 1 },
+          },
+          shotsUs: 35,
+          shotsThem: 24,
         },
         {
           vs: "Revolution",
