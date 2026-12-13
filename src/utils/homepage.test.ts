@@ -32,7 +32,7 @@ describe("Homepage refresh", () => {
 
   test("calculates current matchup records from completed games only", () => {
     const rec = season("Rec"), cc = season("CC")
-    expect(opponentRecord(rec, rec.games!.find(g => g.result === "pending")!)).toBe("We are 3-0-0 against the Thundersticks this season.")
+    expect(opponentRecord(rec, { vs: "Thundersticks", date: new Date("2027-01-30") })).toBe("We are 4-0-0 against the Thundersticks this season.")
     expect(opponentRecord(cc, cc.games!.find(g => g.vs === "Jugs" && g.result === "pending")!)).toBe("We are 1-2-0 against the Jugs this season.")
     const next = { vs: "Bandits", date: new Date("2026-11-22") }
     expect(opponentRecord({ ...cc, games: [{ ...next, result: "pending" }, { ...next, result: "cancelled" }] }, next)).toBe("This is our first game against the Bandits this season.")
@@ -43,8 +43,8 @@ describe("Homepage refresh", () => {
     const rec = pointsLeaderboard(data, season("Rec"))
     expect(rec.fallback).toBe(false)
     expect(rec.rows.map(r => [r.player.name, r.points, r.rank])).toEqual([
-      ["Zacharias Snellman", 25, 1], ["Asa Storm", 14, 2], ["Myron Kinnunen", 14, 2],
-      ["Levi Estola", 12, 4], ["Logan Matson", 11, 5],
+      ["Zacharias Snellman", 27, 1], ["Asa Storm", 14, 2], ["Myron Kinnunen", 14, 2],
+      ["Levi Estola", 12, 4], ["Logan Matson", 12, 4],
     ])
     const cc = pointsLeaderboard(data, season("CC"))
     expect(cc.rows.map(r => [r.player.name, r.points])).toEqual([
