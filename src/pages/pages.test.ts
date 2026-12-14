@@ -185,7 +185,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("<td>lost 3-6</td>")
   })
 
-  test("renders the Fall 2026 CC reports through December 6, including the forfeit", async () => {
+  test("renders the Fall 2026 CC reports through December 13, including the forfeit", async () => {
     const season = data.seasons.find((s) => s.year === 2026 && s.seasonName === "Fall" && s.leagueName === "CC")!
     expect(season).toBeDefined()
     const slug = season.url.split("/").slice(2).join("/")
@@ -208,7 +208,7 @@ describe("LeaguePage", () => {
     expect(page).toContain("Brian")
     expect(page).toContain("Upcoming")
     expect(page).toContain("9/13/2026")
-    expect(season.wins).toBe(4)
+    expect(season.wins).toBe(5)
     expect(season.losses).toBe(8)
     expect(season.ties).toBe(2)
     const november8 = season.games!.find((g) => g.date?.toISOString().startsWith("2026-11-08"))!
@@ -268,6 +268,21 @@ describe("LeaguePage", () => {
     expect(page).toContain("lost 3-10")
     expect(page).toContain("35-24")
     expect(page).toContain("Rec call-ups Zacharias Snellman and Ryan Tapio")
+    const december13 = season.games!.filter(g => g.date?.toISOString().startsWith("2026-12-13"))
+    expect(december13).toHaveLength(1)
+    expect(december13[0]).toMatchObject({
+      vs: "Revolution", us: 4, them: 3, result: "won", shotsUs: 48, shotsThem: 18,
+      goalie: "Jamon Holmgren", sisu: "Kevin Stepaniuk",
+      stats: {
+        "Treven Erickson": { goals: 2, assists: 1 }, "Nels Tapio": { goals: 1, assists: 1 },
+        "Scott Daniels": { goals: 1 }, "Jared Matson": { assists: 2 }, "Jamon Holmgren": { assists: 1 },
+      },
+    })
+    expect(season.roster).toContain("Kevin Stepaniuk")
+    expect(season.roster).toContain("Mike Knowles")
+    expect(page).toContain("won 4-3")
+    expect(page).toContain("48-18")
+    expect(page).toContain("Kevin Stepaniuk returned to the Poikas, and new free agent Mike Knowles joined the team.")
   })
 
   test("preserves missing CC stats and defaults goalies for played games", () => {
@@ -331,9 +346,9 @@ describe("HomePage", () => {
     expect(page).toContain("poikas-rec-and-cc-2025-fall-double-championship.jpg")
     expect(page).toContain("Rec and CC teams celebrating their Fall 2025 championships")
     expect(page).toContain("Fall 2026 Rec team</a> is 14-0-1")
-    expect(page).toContain("Fall 2026 CC team</a> is 4-8-2")
+    expect(page).toContain("Fall 2026 CC team</a> is 5-8-2")
     expect(page).toContain("December 12 — won 5-3 vs Thundersticks")
-    expect(page).toContain("December 6 — lost 3-10 vs Jugs")
+    expect(page).toContain("December 13 — won 4-3 vs Revolution")
     expect(page).not.toContain("Championship Bound")
     expect(page).not.toContain("Spring Rec is headed")
     expect(page).not.toContain("Updated June 3, 2026")
@@ -343,8 +358,8 @@ describe("HomePage", () => {
   test("keeps the latest CC result visible alongside Rec", async () => {
     const page = await html(HomePage(data))
 
-    expect(page).toContain("December 6 — lost 3-10 vs Jugs")
-    expect(page).toContain("4-8-2")
+    expect(page).toContain("December 13 — won 4-3 vs Revolution")
+    expect(page).toContain("5-8-2")
   })
 
   test("shows the latest Fall Rec result and updated win rate", async () => {
@@ -391,10 +406,10 @@ describe("PlayerPage", () => {
     const jamon = data.players.find((p) => p.name === "Jamon Holmgren")!
     const fall2026 = jamon.seasons.CC.find((s) => s.year === 2026 && s.seasonName === "Fall")!
 
-    expect(fall2026.stats.goalieGamesPlayed).toBe(13)
-    expect(fall2026.stats.goalieRecord).toBe("4-7-2")
-    expect(fall2026.stats.shotsAgainst).toBe(364)
-    expect(fall2026.stats.goalsAgainst).toBe(55)
+    expect(fall2026.stats.goalieGamesPlayed).toBe(14)
+    expect(fall2026.stats.goalieRecord).toBe("5-7-2")
+    expect(fall2026.stats.shotsAgainst).toBe(382)
+    expect(fall2026.stats.goalsAgainst).toBe(58)
   })
 
   test("preserves alternate goalies, documented absences, and unplayed games", () => {
@@ -403,7 +418,7 @@ describe("PlayerPage", () => {
     expect(game(season(2026, "Spring", "Rec"), "2026-02-14").goalie).toBe("Jamie Dugger")
     expect(game(season(2024, "Spring", "Rec"), "2024-04-13").goalie).toBeFalsy()
     expect(game(season(2026, "Spring", "CC"), "2026-02-08").goalie).toBe("Kyle Malstrom")
-    expect(game(season(2026, "Fall", "CC"), "2026-12-13").goalie).toBeUndefined()
+    expect(game(season(2026, "Fall", "CC"), "2027-01-03").goalie).toBeUndefined()
   })
 
   test("does not count missing scores as shutouts or zero-goal games", () => {
@@ -467,7 +482,7 @@ describe("PlayerPage", () => {
     const careerTable = page.slice(page.indexOf("<h3>Career League Seasons</h3>"))
 
     expect(careerTable).toMatch(/<td>Rec<\/td>[\s\S]*?<td>90\.1%<\/td>[\s\S]*?<td>17\.4<\/td>/)
-    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>83\.7%<\/td>[\s\S]*?<td>28\.9<\/td>/)
+    expect(careerTable).toMatch(/<td>CC<\/td>[\s\S]*?<td>83\.7%<\/td>[\s\S]*?<td>28\.7<\/td>/)
     expect(careerTable).toMatch(/<td>Career<\/td>[\s\S]*?<td>87\.1%<\/td>[\s\S]*?<td>21\.4<\/td>/)
   })
 

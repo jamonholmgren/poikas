@@ -48,7 +48,7 @@ describe("Homepage refresh", () => {
     ])
     const cc = pointsLeaderboard(data, season("CC"))
     expect(cc.rows.map(r => [r.player.name, r.points])).toEqual([
-      ["Russ Tapio", 12], ["Kevin Sarkela", 10], ["Caleb Aring", 10], ["Treven Erickson", 8], ["Jared Matson", 7],
+      ["Russ Tapio", 12], ["Treven Erickson", 11], ["Kevin Sarkela", 10], ["Caleb Aring", 10], ["Jared Matson", 9],
     ])
     expect(new Set(rec.rows.map(r => r.player.name)).size).toBe(rec.rows.length)
   })

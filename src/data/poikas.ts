@@ -1058,7 +1058,7 @@ export const poikasData: PoikasDataRaw = {
       description: "Jamon Holmgren returns as the full-time CC goalie. The Poikas opened the season with three straight overtime games.",
       photos: [],
       sidebar: "",
-      roster: ["Brad Wuori", "Caleb Aring", "Dan Warren", "Jamon Holmgren", "Jared Matson", "Kevin Sarkela", "Nels Tapio", "Oren Matson", "Russ Tapio", "Ryan Schaefer", "Sam Balto", "Scott Daniels", "Shane Matson", "Treven Erickson", "Ward Pearson"],
+      roster: ["Brad Wuori", "Caleb Aring", "Dan Warren", "Jamon Holmgren", "Jared Matson", "Kevin Sarkela", "Kevin Stepaniuk", "Mike Knowles", "Nels Tapio", "Oren Matson", "Russ Tapio", "Ryan Schaefer", "Sam Balto", "Scott Daniels", "Shane Matson", "Treven Erickson", "Ward Pearson"],
       games: [
         {
           vs: "CCCP",
@@ -1313,9 +1313,22 @@ export const poikasData: PoikasDataRaw = {
         },
         {
           vs: "Revolution",
-          result: "pending",
+          us: 4,
+          them: 3,
+          result: "won",
           date: new Date("2026-12-13"),
-          notable: "5:00 PM",
+          notable: "Kevin Stepaniuk returned to the Poikas, and new free agent Mike Knowles joined the team.",
+          goalie: "Jamon Holmgren",
+          sisu: "Kevin Stepaniuk",
+          stats: {
+            "Treven Erickson": { goals: 2, assists: 1 },
+            "Nels Tapio": { goals: 1, assists: 1 },
+            "Scott Daniels": { goals: 1 },
+            "Jared Matson": { assists: 2 },
+            "Jamon Holmgren": { assists: 1 },
+          },
+          shotsUs: 48,
+          shotsThem: 18,
         },
         {
           vs: "CCCP",
@@ -1804,6 +1817,9 @@ export const poikasData: PoikasDataRaw = {
       number: 5,
       name: "Kevin Stepaniuk",
       pos: "D",
+    },
+    {
+      name: "Mike Knowles",
     },
     {
       number: 8,
